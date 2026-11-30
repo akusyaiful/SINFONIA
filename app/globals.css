@@ -7,6 +7,8 @@
   --color-tertiary: #5b8def;
   --color-neutral: #26334a;
   --color-surface: #f5f7ff;
+  --color-brand: #1b3f93;
+  --color-brand-dark: #14306f;
 }
 
 @theme inline {
