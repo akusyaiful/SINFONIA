@@ -1,3 +1,4 @@
+
 @import "tailwindcss";
 
 @theme {
@@ -7,11 +8,24 @@
   --color-tertiary: #5b8def;
   --color-neutral: #26334a;
   --color-surface: #f5f7ff;
+
   --color-brand: #1b3f93;
   --color-brand-dark: #14306f;
+
+  /* Token halaman login */
+  --color-sin-blue: #17418f;
+  --color-sin-green: #006b57;
+  --color-sin-mint: #82f7d7;
+  --color-ink: #111c2c;
+  --color-ink-muted: #434651;
+  --color-ink-subtle: #747782;
+  --color-line: #c4c6d3;
+  --color-tint: #e7eeff;
+  --color-canvas: #f9f9ff;
 }
 
 @theme inline {
   --font-sans: var(--font-nunito);
   --font-heading: var(--font-jakarta);
+  --font-ui: var(--font-inter);
 }
