@@ -57,7 +57,7 @@ export default function ClassroomView() {
     <div className="space-y-4">
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1.5 text-[11px] text-[#7B8190]">
-        <Home size={12} />Beranda<ChevronRight size={12} />Kelas Saya<ChevronRight size={12} /><span className="font-semibold text-[#2455A4]">Kelas 4-A (Umar bin Khattab)</span>
+        <Home size={12} />Beranda<ChevronRight size={12} /><a href="/kelas" className="hover:text-[#2455A4]">Kelas Saya</a><ChevronRight size={12} /><span className="font-semibold text-[#2455A4]">Kelas 4-A (Umar bin Khattab)</span>
       </nav>
 
       {/* Header Kelas */}

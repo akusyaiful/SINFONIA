@@ -38,7 +38,7 @@ export const navSections: NavSection[] = [
       },
       {
         label: "Kelas Saya",
-        href: "/kelas/4a",
+        href: "/kelas",
         icon: "School",
       },
       {
