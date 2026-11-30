@@ -1,0 +1,1099 @@
+diff --git a/app/api/siswa/[id]/route.ts b/app/api/siswa/[id]/route.ts
+new file mode 100644
+index 0000000..845e8a8
+--- /dev/null
++++ b/app/api/siswa/[id]/route.ts
+@@ -0,0 +1,91 @@
++import { NextResponse, type NextRequest } from "next/server";
++import { requireRole } from "@/lib/auth/authorization";
++import { HttpError, NO_STORE, handleError } from "@/lib/siswa/errors";
++import { deleteStudent, getStudent, updateStudent } from "@/lib/siswa/service";
++import { isUuid, parseUpdateStudent } from "@/lib/siswa/validation";
++
++type Context = { params: Promise<{ id: string }> };
++
++async function resolveId(ctx: Context) {
++  const { id } = await ctx.params;
++  if (!isUuid(id)) throw new HttpError(400, "ID siswa tidak valid.");
++  return id;
++}
++
++/** GET /api/siswa/:id — detail siswa beserta kelas dan orang tua. */
++export async function GET(_request: NextRequest, ctx: Context) {
++  const auth = await requireRole(["admin"]);
++  if (!auth.authorized) return auth.response;
++
++  try {
++    const id = await resolveId(ctx);
++    const student = await getStudent(id);
++
++    return NextResponse.json({ success: true, data: student }, { status: 200, headers: NO_STORE });
++  } catch (error) {
++    return handleError(error, "GET /api/siswa/[id]");
++  }
++}
++
++/**
++ * PATCH /api/siswa/:id
++ * Mengubah sebagian field: full_name, email, phone, is_active, reset_password,
++ * penempatan kelas (class_id [+ student_number, enrolled_at, class_status]), dan parents.
++ */
++export async function PATCH(request: NextRequest, ctx: Context) {
++  const auth = await requireRole(["admin"]);
++  if (!auth.authorized) return auth.response;
++
++  try {
++    const id = await resolveId(ctx);
++
++    let body: unknown;
++    try {
++      body = await request.json();
++    } catch {
++      throw new HttpError(400, "Body request bukan JSON yang valid.");
++    }
++
++    const input = parseUpdateStudent(body);
++    const { student, temporary_password } = await updateStudent(id, input, auth.user.id);
++
++    return NextResponse.json(
++      {
++        success: true,
++        message: "Data siswa berhasil diperbarui.",
++        data: student,
++        ...(temporary_password ? { temporary_password } : {}),
++      },
++      { status: 200, headers: NO_STORE }
++    );
++  } catch (error) {
++    return handleError(error, "PATCH /api/siswa/[id]");
++  }
++}
++
++/**
++ * DELETE /api/siswa/:id            -> menonaktifkan akun (aman, data tetap ada)
++ * DELETE /api/siswa/:id?permanent=true -> menghapus akun dan seluruh datanya
++ */
++export async function DELETE(request: NextRequest, ctx: Context) {
++  const auth = await requireRole(["admin"]);
++  if (!auth.authorized) return auth.response;
++
++  try {
++    const id = await resolveId(ctx);
++    const permanent = request.nextUrl.searchParams.get("permanent") === "true";
++    const result = await deleteStudent(id, auth.user.id, permanent);
++
++    return NextResponse.json(
++      {
++        success: true,
++        message: result.permanent
++          ? "Siswa dan seluruh datanya berhasil dihapus permanen."
++          : "Siswa berhasil dinonaktifkan.",
++      },
++      { status: 200, headers: NO_STORE }
++    );
++  } catch (error) {
++    return handleError(error, "DELETE /api/siswa/[id]");
++  }
++}
+diff --git a/app/api/siswa/route.ts b/app/api/siswa/route.ts
+new file mode 100644
+index 0000000..5ec0246
+--- /dev/null
++++ b/app/api/siswa/route.ts
+@@ -0,0 +1,60 @@
++import { NextResponse, type NextRequest } from "next/server";
++import { requireRole } from "@/lib/auth/authorization";
++import { HttpError, NO_STORE, handleError } from "@/lib/siswa/errors";
++import { createStudent, listStudents } from "@/lib/siswa/service";
++import { parseCreateStudent, parseListParams } from "@/lib/siswa/validation";
++
++/**
++ * GET /api/siswa?search=&class_id=&status=&is_active=&page=1&per_page=20
++ * Daftar siswa (admin).
++ */
++export async function GET(request: NextRequest) {
++  const auth = await requireRole(["admin"]);
++  if (!auth.authorized) return auth.response;
++
++  try {
++    const params = parseListParams(request.nextUrl.searchParams);
++    const { items, pagination } = await listStudents(params);
++
++    return NextResponse.json(
++      { success: true, data: items, pagination },
++      { status: 200, headers: NO_STORE }
++    );
++  } catch (error) {
++    return handleError(error, "GET /api/siswa");
++  }
++}
++
++/**
++ * POST /api/siswa
++ * Membuat akun siswa: auth user + profiles + user_roles(student)
++ * (+ class_students dan parent_student jika dikirim).
++ */
++export async function POST(request: NextRequest) {
++  const auth = await requireRole(["admin"]);
++  if (!auth.authorized) return auth.response;
++
++  try {
++    let body: unknown;
++    try {
++      body = await request.json();
++    } catch {
++      throw new HttpError(400, "Body request bukan JSON yang valid.");
++    }
++
++    const input = parseCreateStudent(body);
++    const { student, temporary_password } = await createStudent(input, auth.user.id);
++
++    return NextResponse.json(
++      {
++        success: true,
++        message: "Siswa berhasil dibuat.",
++        data: student,
++        ...(temporary_password ? { temporary_password } : {}),
++      },
++      { status: 201, headers: NO_STORE }
++    );
++  } catch (error) {
++    return handleError(error, "POST /api/siswa");
++  }
++}
+diff --git a/lib/siswa/errors.ts b/lib/siswa/errors.ts
+new file mode 100644
+index 0000000..64382e1
+--- /dev/null
++++ b/lib/siswa/errors.ts
+@@ -0,0 +1,36 @@
++import { NextResponse } from "next/server";
++
++export class HttpError extends Error {
++  status: number;
++  details?: Record<string, string>;
++
++  constructor(status: number, message: string, details?: Record<string, string>) {
++    super(message);
++    this.name = "HttpError";
++    this.status = status;
++    this.details = details;
++  }
++}
++
++export const NO_STORE = { "Cache-Control": "private, no-store" } as const;
++
++/** Mengubah error menjadi response JSON dengan format yang sama seperti route auth. */
++export function handleError(error: unknown, context: string) {
++  if (error instanceof HttpError) {
++    return NextResponse.json(
++      {
++        success: false,
++        message: error.message,
++        ...(error.details ? { errors: error.details } : {}),
++      },
++      { status: error.status, headers: NO_STORE }
++    );
++  }
++
++  console.error(`${context}:`, error);
++
++  return NextResponse.json(
++    { success: false, message: "Terjadi kesalahan pada server." },
++    { status: 500, headers: NO_STORE }
++  );
++}
+diff --git a/lib/siswa/service.ts b/lib/siswa/service.ts
+new file mode 100644
+index 0000000..a5f8c36
+--- /dev/null
++++ b/lib/siswa/service.ts
+@@ -0,0 +1,516 @@
++import { randomInt } from "node:crypto";
++import { createAdminClient } from "@/lib/supabase/admin";
++import { HttpError } from "./errors";
++import type {
++  CreateStudentInput,
++  EnrollmentInput,
++  ListParams,
++  ParentLink,
++  UpdateStudentInput,
++} from "./validation";
++
++/*
++ * Model data siswa di database SINFONIA (tidak ada tabel `students`):
++ *
++ *   auth.users        -> akun login (email + password)
++ *   profiles          -> identitas dasar (full_name, email, phone, is_active, ...)
++ *   user_roles        -> role = 'student'
++ *   class_students    -> penempatan di kelas (class_id, student_number, status, ...)
++ *   parent_student    -> relasi siswa <-> orang tua/wali (role 'parent')
++ *
++ * Semua akses di file ini memakai service role (melewati RLS), karena policy
++ * RLS saat ini hanya mengizinkan pengguna membaca/mengubah barisnya sendiri.
++ * Pemanggil WAJIB sudah memverifikasi role admin lewat `requireRole`.
++ */
++
++type AdminClient = ReturnType<typeof createAdminClient>;
++
++/* -------------------------------------------------------------------------- */
++/*  Tipe hasil                                                                */
++/* -------------------------------------------------------------------------- */
++
++type ClassRef = {
++  id: string;
++  name: string;
++  grade_level: number;
++  academic_year_id: string;
++};
++
++type EnrollmentRow = {
++  id: string;
++  class_id: string;
++  student_number: string | null;
++  enrolled_at: string;
++  status: string;
++  classes: ClassRef | null;
++};
++
++type ParentRow = {
++  id: string;
++  parent_id: string;
++  relationship: string | null;
++  parent: { id: string; full_name: string; email: string | null; phone: string | null } | null;
++};
++
++type StudentRow = {
++  id: string;
++  full_name: string;
++  email: string | null;
++  phone: string | null;
++  avatar_url: string | null;
++  is_active: boolean;
++  must_change_password: boolean;
++  created_at: string;
++  updated_at: string;
++  class_students?: EnrollmentRow[];
++  parent_student?: ParentRow[];
++};
++
++export type Student = Omit<StudentRow, "class_students" | "parent_student"> & {
++  enrollments: Array<Omit<EnrollmentRow, "classes"> & { class: ClassRef | null }>;
++  parents?: Array<Omit<ParentRow, "parent"> & { parent: ParentRow["parent"] }>;
++};
++
++function toStudent(row: StudentRow): Student {
++  const { class_students, parent_student, ...profile } = row;
++  return {
++    ...profile,
++    enrollments: (class_students ?? []).map(({ classes, ...e }) => ({ ...e, class: classes })),
++    ...(parent_student ? { parents: parent_student } : {}),
++  };
++}
++
++/* -------------------------------------------------------------------------- */
++/*  Helper                                                                    */
++/* -------------------------------------------------------------------------- */
++
++const PROFILE_COLUMNS =
++  "id, full_name, email, phone, avatar_url, is_active, must_change_password, created_at, updated_at";
++const ENROLLMENT_COLUMNS =
++  "id, class_id, student_number, enrolled_at, status, classes(id, name, grade_level, academic_year_id)";
++// parent_student punya dua FK ke profiles, jadi relasinya harus disebut eksplisit.
++const PARENT_COLUMNS =
++  "id, parent_id, relationship, parent:profiles!parent_student_parent_id_fkey(id, full_name, email, phone)";
++
++type DbError = { code?: string; message: string };
++
++function dbError(error: DbError, context: string): HttpError {
++  console.error(`[siswa] ${context}:`, error);
++  if (error.code === "23505") return new HttpError(409, "Data sudah ada (duplikat).");
++  if (error.code === "23503") return new HttpError(422, "Data merujuk ke record yang tidak ada.");
++  return new HttpError(500, "Terjadi kesalahan pada database.");
++}
++
++const PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
++
++export function generateTemporaryPassword(length = 12) {
++  return Array.from({ length }, () => PASSWORD_ALPHABET[randomInt(PASSWORD_ALPHABET.length)]).join("");
++}
++
++function isEmailTaken(error: { code?: string; message?: string; status?: number }) {
++  return (
++    error.code === "email_exists" ||
++    error.code === "user_already_exists" ||
++    /already (been )?registered|already exists/i.test(error.message ?? "")
++  );
++}
++
++async function writeAudit(
++  admin: AdminClient,
++  actorId: string,
++  action: string,
++  recordId: string,
++  details: Record<string, unknown>
++) {
++  // Audit bersifat best-effort: kegagalan mencatat tidak boleh menggagalkan operasi utama.
++  const { error } = await admin.from("audit_logs").insert({
++    actor_id: actorId,
++    action,
++    table_name: "profiles",
++    record_id: recordId,
++    details,
++  });
++  if (error) console.error("[siswa] audit log gagal:", error.message);
++}
++
++async function getRoles(admin: AdminClient, userId: string): Promise<string[]> {
++  const { data, error } = await admin.from("user_roles").select("role").eq("user_id", userId);
++  if (error) throw dbError(error, "getRoles");
++  return (data ?? []).map((r: { role: string }) => r.role);
++}
++
++/** Pastikan id adalah akun siswa; kembalikan role lain yang dimilikinya. */
++async function assertStudent(admin: AdminClient, id: string) {
++  const roles = await getRoles(admin, id);
++  if (!roles.includes("student")) {
++    throw new HttpError(404, "Siswa tidak ditemukan.");
++  }
++  return roles.filter((r) => r !== "student");
++}
++
++/* -------------------------------------------------------------------------- */
++/*  READ                                                                      */
++/* -------------------------------------------------------------------------- */
++
++export async function listStudents(params: ListParams) {
++  const admin = createAdminClient();
++
++  // Filter kelas/status pada tabel relasi membutuhkan inner join.
++  const filterByEnrollment = Boolean(params.class_id || params.status);
++  const enrollmentEmbed = `class_students${filterByEnrollment ? "!inner" : ""}(${ENROLLMENT_COLUMNS})`;
++
++  let query = admin
++    .from("profiles")
++    .select(`${PROFILE_COLUMNS}, user_roles!inner(role), ${enrollmentEmbed}`, { count: "exact" })
++    .eq("user_roles.role", "student");
++
++  if (params.class_id) query = query.eq("class_students.class_id", params.class_id);
++  if (params.status) query = query.eq("class_students.status", params.status);
++  if (params.is_active !== undefined) query = query.eq("is_active", params.is_active);
++
++  if (params.search) {
++    // Karakter ini punya arti khusus di sintaks filter PostgREST.
++    const term = params.search.replace(/[,()%*\\]/g, " ").trim();
++    if (term) query = query.or(`full_name.ilike.%${term}%,email.ilike.%${term}%`);
++  }
++
++  const from = (params.page - 1) * params.per_page;
++  const { data, count, error } = await query
++    .order("full_name", { ascending: true })
++    .order("id", { ascending: true })
++    .range(from, from + params.per_page - 1);
++
++  if (error) throw dbError(error, "listStudents");
++
++  const total = count ?? 0;
++  return {
++    items: ((data ?? []) as unknown as StudentRow[]).map(toStudent),
++    pagination: {
++      page: params.page,
++      per_page: params.per_page,
++      total,
++      total_pages: Math.max(1, Math.ceil(total / params.per_page)),
++    },
++  };
++}
++
++export async function getStudent(id: string): Promise<Student> {
++  const admin = createAdminClient();
++
++  const { data, error } = await admin
++    .from("profiles")
++    .select(
++      `${PROFILE_COLUMNS}, user_roles!inner(role), class_students(${ENROLLMENT_COLUMNS}), parent_student!parent_student_student_id_fkey(${PARENT_COLUMNS})`
++    )
++    .eq("id", id)
++    .eq("user_roles.role", "student")
++    .maybeSingle();
++
++  if (error) throw dbError(error, "getStudent");
++  if (!data) throw new HttpError(404, "Siswa tidak ditemukan.");
++
++  return toStudent(data as unknown as StudentRow);
++}
++
++/* -------------------------------------------------------------------------- */
++/*  Sub-operasi: kelas & orang tua                                            */
++/* -------------------------------------------------------------------------- */
++
++async function assignClass(admin: AdminClient, studentId: string, input: EnrollmentInput) {
++  const { data: cls, error: clsError } = await admin
++    .from("classes")
++    .select("id, academic_year_id")
++    .eq("id", input.class_id)
++    .maybeSingle();
++  if (clsError) throw dbError(clsError, "assignClass:class");
++  if (!cls) {
++    throw new HttpError(422, "Kelas tidak ditemukan.", { class_id: "Kelas tidak ditemukan." });
++  }
++
++  if (input.student_number) {
++    const { data: dup, error: dupError } = await admin
++      .from("class_students")
++      .select("id")
++      .eq("class_id", input.class_id)
++      .eq("student_number", input.student_number)
++      .neq("student_id", studentId)
++      .limit(1);
++    if (dupError) throw dbError(dupError, "assignClass:dup");
++    if (dup && dup.length > 0) {
++      throw new HttpError(409, "Nomor induk sudah dipakai siswa lain di kelas ini.", {
++        student_number: "Nomor induk sudah dipakai siswa lain di kelas ini.",
++      });
++    }
++  }
++
++  const patch: Record<string, unknown> = {};
++  if (input.student_number !== undefined) patch.student_number = input.student_number;
++  if (input.enrolled_at !== undefined) patch.enrolled_at = input.enrolled_at;
++  if (input.class_status !== undefined) patch.status = input.class_status;
++
++  const { data: existing, error: existingError } = await admin
++    .from("class_students")
++    .select("id, status")
++    .eq("class_id", input.class_id)
++    .eq("student_id", studentId)
++    .maybeSingle();
++  if (existingError) throw dbError(existingError, "assignClass:existing");
++
++  if (existing) {
++    if (Object.keys(patch).length > 0) {
++      const { error } = await admin.from("class_students").update(patch).eq("id", existing.id);
++      if (error) throw dbError(error, "assignClass:update");
++    }
++  } else {
++    const { error } = await admin
++      .from("class_students")
++      .insert({ class_id: input.class_id, student_id: studentId, ...patch });
++    if (error) throw dbError(error, "assignClass:insert");
++  }
++
++  // Pindah kelas: penempatan aktif lain pada tahun ajaran yang sama ditandai 'transferred'.
++  const finalStatus = (patch.status as string | undefined) ?? existing?.status ?? "active";
++  if (finalStatus === "active") {
++    const { data: others, error: othersError } = await admin
++      .from("class_students")
++      .select("id, classes!inner(academic_year_id)")
++      .eq("student_id", studentId)
++      .eq("status", "active")
++      .neq("class_id", input.class_id)
++      .eq("classes.academic_year_id", cls.academic_year_id);
++    if (othersError) throw dbError(othersError, "assignClass:others");
++
++    const ids = (others ?? []).map((o: { id: string }) => o.id);
++    if (ids.length > 0) {
++      const { error } = await admin.from("class_students").update({ status: "transferred" }).in("id", ids);
++      if (error) throw dbError(error, "assignClass:transfer");
++    }
++  }
++}
++
++/** Menyamakan daftar orang tua siswa dengan `parents` (tambah yang baru, hapus yang tidak ada). */
++async function syncParents(admin: AdminClient, studentId: string, parents: ParentLink[]) {
++  const ids = parents.map((p) => p.parent_id);
++
++  if (ids.length > 0) {
++    if (ids.includes(studentId)) {
++      throw new HttpError(422, "Siswa tidak bisa menjadi orang tuanya sendiri.", {
++        parents: "Siswa tidak bisa menjadi orang tuanya sendiri.",
++      });
++    }
++
++    const { data: roles, error: rolesError } = await admin
++      .from("user_roles")
++      .select("user_id")
++      .eq("role", "parent")
++      .in("user_id", ids);
++    if (rolesError) throw dbError(rolesError, "syncParents:roles");
++
++    const valid = new Set((roles ?? []).map((r: { user_id: string }) => r.user_id));
++    const invalid = ids.filter((id) => !valid.has(id));
++    if (invalid.length > 0) {
++      throw new HttpError(422, "Sebagian akun orang tua tidak ditemukan atau bukan role parent.", {
++        parents: `parent_id tidak valid: ${invalid.join(", ")}`,
++      });
++    }
++
++    const { error } = await admin.from("parent_student").upsert(
++      parents.map((p) => ({ parent_id: p.parent_id, student_id: studentId, relationship: p.relationship })),
++      { onConflict: "parent_id,student_id" }
++    );
++    if (error) throw dbError(error, "syncParents:upsert");
++  }
++
++  let del = admin.from("parent_student").delete().eq("student_id", studentId);
++  if (ids.length > 0) del = del.not("parent_id", "in", `(${ids.join(",")})`);
++  const { error } = await del;
++  if (error) throw dbError(error, "syncParents:delete");
++}
++
++/* -------------------------------------------------------------------------- */
++/*  CREATE                                                                    */
++/* -------------------------------------------------------------------------- */
++
++export async function createStudent(input: CreateStudentInput, actorId: string) {
++  const admin = createAdminClient();
++
++  const generated = input.password === null;
++  const password = input.password ?? generateTemporaryPassword();
++
++  // 1. Akun login
++  const { data: created, error: createError } = await admin.auth.admin.createUser({
++    email: input.email,
++    password,
++    email_confirm: true,
++    user_metadata: { full_name: input.full_name },
++  });
++
++  if (createError || !created.user) {
++    if (createError && isEmailTaken(createError)) {
++      throw new HttpError(409, "Email sudah terdaftar.", { email: "Email sudah terdaftar." });
++    }
++    console.error("[siswa] createUser:", createError);
++    throw new HttpError(500, "Gagal membuat akun siswa.");
++  }
++
++  const id = created.user.id;
++
++  try {
++    // 2. Profil (tidak ada trigger otomatis di auth.users, jadi dibuat di sini)
++    const { error: profileError } = await admin.from("profiles").upsert(
++      {
++        id,
++        full_name: input.full_name,
++        email: input.email,
++        phone: input.phone,
++        is_active: true,
++        must_change_password: true,
++      },
++      { onConflict: "id" }
++    );
++    if (profileError) throw dbError(profileError, "createStudent:profile");
++
++    // 3. Role
++    const { error: roleError } = await admin
++      .from("user_roles")
++      .upsert({ user_id: id, role: "student" }, { onConflict: "user_id,role" });
++    if (roleError) throw dbError(roleError, "createStudent:role");
++
++    // 4. Kelas (opsional)
++    if (input.enrollment) await assignClass(admin, id, input.enrollment);
++
++    // 5. Orang tua (opsional)
++    if (input.parents.length > 0) await syncParents(admin, id, input.parents);
++  } catch (error) {
++    // Menghapus akun auth ikut menghapus profil, role, kelas, dan relasi (ON DELETE CASCADE).
++    const { error: rollbackError } = await admin.auth.admin.deleteUser(id);
++    if (rollbackError) console.error("[siswa] rollback gagal untuk", id, rollbackError);
++    throw error;
++  }
++
++  await writeAudit(admin, actorId, "create", id, { email: input.email, full_name: input.full_name });
++
++  return {
++    student: await getStudent(id),
++    // Hanya dikembalikan jika dibuat otomatis; tampilkan sekali ke admin lalu jangan disimpan.
++    ...(generated ? { temporary_password: password } : {}),
++  };
++}
++
++/* -------------------------------------------------------------------------- */
++/*  UPDATE                                                                    */
++/* -------------------------------------------------------------------------- */
++
++export async function updateStudent(id: string, input: UpdateStudentInput, actorId: string) {
++  const admin = createAdminClient();
++
++  const { data: current, error: currentError } = await admin
++    .from("profiles")
++    .select("email")
++    .eq("id", id)
++    .maybeSingle();
++  if (currentError) throw dbError(currentError, "updateStudent:current");
++
++  const otherRoles = await assertStudent(admin, id);
++
++  if (input.is_active === false && otherRoles.length > 0) {
++    throw new HttpError(409, "Akun ini memiliki role lain selain siswa, sehingga tidak bisa dinonaktifkan dari sini.");
++  }
++
++  // 1. Auth: email dan/atau password
++  let temporaryPassword: string | undefined;
++  const authPatch: { email?: string; email_confirm?: boolean; password?: string } = {};
++  if (input.email && input.email !== current?.email) {
++    authPatch.email = input.email;
++    authPatch.email_confirm = true;
++  }
++  if (input.reset_password) {
++    temporaryPassword = generateTemporaryPassword();
++    authPatch.password = temporaryPassword;
++  }
++
++  const emailChanged = authPatch.email !== undefined;
++  if (Object.keys(authPatch).length > 0) {
++    const { error } = await admin.auth.admin.updateUserById(id, authPatch);
++    if (error) {
++      if (isEmailTaken(error)) {
++        throw new HttpError(409, "Email sudah dipakai akun lain.", { email: "Email sudah dipakai akun lain." });
++      }
++      console.error("[siswa] updateUserById:", error);
++      throw new HttpError(500, "Gagal memperbarui akun siswa.");
++    }
++  }
++
++  // 2. Profil
++  const profilePatch: Record<string, unknown> = {};
++  if (input.full_name !== undefined) profilePatch.full_name = input.full_name;
++  if (input.email !== undefined) profilePatch.email = input.email;
++  if (input.phone !== undefined) profilePatch.phone = input.phone;
++  if (input.is_active !== undefined) profilePatch.is_active = input.is_active;
++  if (input.reset_password) profilePatch.must_change_password = true;
++
++  if (Object.keys(profilePatch).length > 0) {
++    const { error } = await admin.from("profiles").update(profilePatch).eq("id", id);
++    if (error) {
++      // Kembalikan email auth agar tetap sinkron dengan profiles.
++      if (emailChanged && current?.email) {
++        await admin.auth.admin.updateUserById(id, { email: current.email, email_confirm: true });
++      }
++      throw dbError(error, "updateStudent:profile");
++    }
++  }
++
++  // 3. Kelas & orang tua
++  if (input.enrollment) await assignClass(admin, id, input.enrollment);
++  if (input.parents) await syncParents(admin, id, input.parents);
++
++  await writeAudit(admin, actorId, "update", id, {
++    fields: Object.keys(input).filter((k) => k !== "reset_password"),
++    ...(input.reset_password ? { password_reset: true } : {}),
++  });
++
++  return {
++    student: await getStudent(id),
++    ...(temporaryPassword ? { temporary_password: temporaryPassword } : {}),
++  };
++}
++
++/* -------------------------------------------------------------------------- */
++/*  DELETE                                                                    */
++/* -------------------------------------------------------------------------- */
++
++/**
++ * Default: nonaktifkan akun (is_active = false) — riwayat nilai, presensi, tugas,
++ * kuis, dan rapor tetap tersimpan.
++ *
++ * permanent = true: hapus akun beserta SELURUH datanya. Karena FK-nya ON DELETE CASCADE,
++ * grades, attendance_records, submissions, quiz_attempts, report_cards, class_students,
++ * dan parent_student milik siswa ini ikut terhapus dan tidak bisa dikembalikan.
++ */
++export async function deleteStudent(id: string, actorId: string, permanent: boolean) {
++  if (id === actorId) {
++    throw new HttpError(400, "Anda tidak bisa menghapus atau menonaktifkan akun Anda sendiri.");
++  }
++
++  const admin = createAdminClient();
++  const otherRoles = await assertStudent(admin, id);
++  if (otherRoles.length > 0) {
++    throw new HttpError(409, "Akun ini memiliki role lain selain siswa, sehingga tidak bisa dihapus dari sini.");
++  }
++
++  if (permanent) {
++    const { error } = await admin.auth.admin.deleteUser(id);
++    if (error) {
++      console.error("[siswa] deleteUser:", error);
++      throw new HttpError(500, "Gagal menghapus akun siswa.");
++    }
++    await writeAudit(admin, actorId, "delete", id, { permanent: true });
++    return { permanent: true as const };
++  }
++
++  const { error } = await admin.from("profiles").update({ is_active: false }).eq("id", id);
++  if (error) throw dbError(error, "deleteStudent:deactivate");
++
++  await writeAudit(admin, actorId, "deactivate", id, {});
++  return { permanent: false as const };
++}
+diff --git a/lib/siswa/validation.ts b/lib/siswa/validation.ts
+new file mode 100644
+index 0000000..9d8e07a
+--- /dev/null
++++ b/lib/siswa/validation.ts
+@@ -0,0 +1,331 @@
++import { HttpError } from "./errors";
++
++export const ENROLLMENT_STATUSES = [
++  "active",
++  "transferred",
++  "graduated",
++  "inactive",
++] as const;
++
++export type EnrollmentStatus = (typeof ENROLLMENT_STATUSES)[number];
++
++const UUID_RE =
++  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
++const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
++const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
++const PHONE_RE = /^\+?[0-9][0-9\s\-()]{4,18}[0-9]$/;
++
++export function isUuid(value: unknown): value is string {
++  return typeof value === "string" && UUID_RE.test(value);
++}
++
++function isRecord(value: unknown): value is Record<string, unknown> {
++  return typeof value === "object" && value !== null && !Array.isArray(value);
++}
++
++function isValidDate(value: string) {
++  if (!DATE_RE.test(value)) return false;
++  const d = new Date(`${value}T00:00:00Z`);
++  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
++}
++
++/* -------------------------------------------------------------------------- */
++/*  Tipe input                                                                */
++/* -------------------------------------------------------------------------- */
++
++export type ParentLink = {
++  parent_id: string;
++  relationship: string | null;
++};
++
++/** Field dari tabel `class_students` (penempatan siswa di kelas). */
++export type EnrollmentInput = {
++  class_id: string;
++  student_number?: string | null;
++  enrolled_at?: string;
++  class_status?: EnrollmentStatus;
++};
++
++export type CreateStudentInput = {
++  full_name: string;
++  email: string;
++  phone: string | null;
++  password: string | null; // null = dibuatkan password sementara
++  enrollment: EnrollmentInput | null;
++  parents: ParentLink[];
++};
++
++export type UpdateStudentInput = {
++  full_name?: string;
++  email?: string;
++  phone?: string | null;
++  is_active?: boolean;
++  reset_password?: boolean;
++  enrollment?: EnrollmentInput;
++  parents?: ParentLink[];
++};
++
++/* -------------------------------------------------------------------------- */
++/*  Parser body                                                               */
++/* -------------------------------------------------------------------------- */
++
++type Errors = Record<string, string>;
++
++function parseParents(value: unknown, errors: Errors): ParentLink[] | undefined {
++  if (!Array.isArray(value) || value.length > 5) {
++    errors.parents = "parents harus berupa array (maksimal 5 orang tua/wali).";
++    return undefined;
++  }
++
++  const seen = new Set<string>();
++  const result: ParentLink[] = [];
++
++  for (const item of value) {
++    if (!isRecord(item) || !isUuid(item.parent_id)) {
++      errors.parents = "Setiap item parents wajib memiliki parent_id (UUID) yang valid.";
++      return undefined;
++    }
++    if (seen.has(item.parent_id)) {
++      errors.parents = "parent_id tidak boleh duplikat.";
++      return undefined;
++    }
++    seen.add(item.parent_id);
++
++    let relationship: string | null = null;
++    if (item.relationship !== undefined && item.relationship !== null) {
++      if (typeof item.relationship !== "string" || item.relationship.trim().length > 30) {
++        errors.parents = "relationship maksimal 30 karakter.";
++        return undefined;
++      }
++      relationship = item.relationship.trim() || null;
++    }
++
++    result.push({ parent_id: item.parent_id, relationship });
++  }
++
++  return result;
++}
++
++type Parsed = {
++  full_name?: string;
++  email?: string;
++  phone?: string | null;
++  password?: string;
++  is_active?: boolean;
++  reset_password?: boolean;
++  class_id?: string | null;
++  student_number?: string | null;
++  enrolled_at?: string;
++  class_status?: EnrollmentStatus;
++  parents?: ParentLink[];
++};
++
++function parseBody(raw: unknown, mode: "create" | "update"): Parsed {
++  if (!isRecord(raw)) {
++    throw new HttpError(400, "Body request harus berupa objek JSON.");
++  }
++
++  const errors: Errors = {};
++  const out: Parsed = {};
++  const present = (key: string) => raw[key] !== undefined;
++
++  // full_name
++  if (mode === "create" || present("full_name")) {
++    const v = raw.full_name;
++    const name = typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "";
++    if (name.length < 2 || name.length > 150) {
++      errors.full_name = "Nama lengkap wajib diisi (2–150 karakter).";
++    } else {
++      out.full_name = name;
++    }
++  }
++
++  // email
++  if (mode === "create" || present("email")) {
++    const v = raw.email;
++    const email = typeof v === "string" ? v.trim().toLowerCase() : "";
++    if (!EMAIL_RE.test(email) || email.length > 254) {
++      errors.email = "Email tidak valid.";
++    } else {
++      out.email = email;
++    }
++  }
++
++  // phone (boleh kosong / null)
++  if (present("phone")) {
++    const v = raw.phone;
++    if (v === null || (typeof v === "string" && v.trim() === "")) {
++      out.phone = null;
++    } else if (typeof v === "string" && PHONE_RE.test(v.trim())) {
++      out.phone = v.trim();
++    } else {
++      errors.phone = "Nomor telepon tidak valid.";
++    }
++  }
++
++  // password (hanya saat create)
++  if (mode === "create" && present("password") && raw.password !== null) {
++    const v = raw.password;
++    if (typeof v !== "string" || v.length < 8 || v.length > 72) {
++      errors.password = "Password harus 8–72 karakter.";
++    } else {
++      out.password = v;
++    }
++  }
++
++  // is_active & reset_password (hanya saat update)
++  if (mode === "update") {
++    if (present("is_active")) {
++      if (typeof raw.is_active !== "boolean") errors.is_active = "is_active harus boolean.";
++      else out.is_active = raw.is_active;
++    }
++    if (present("reset_password")) {
++      if (typeof raw.reset_password !== "boolean") errors.reset_password = "reset_password harus boolean.";
++      else out.reset_password = raw.reset_password;
++    }
++  }
++
++  // penempatan kelas (class_students)
++  if (present("class_id") && raw.class_id !== null) {
++    if (!isUuid(raw.class_id)) errors.class_id = "class_id harus UUID yang valid.";
++    else out.class_id = raw.class_id;
++  }
++
++  if (present("student_number")) {
++    const v = raw.student_number;
++    if (v === null || (typeof v === "string" && v.trim() === "")) {
++      out.student_number = null;
++    } else if (typeof v === "string" && v.trim().length <= 30) {
++      out.student_number = v.trim();
++    } else {
++      errors.student_number = "Nomor induk maksimal 30 karakter.";
++    }
++  }
++
++  if (present("enrolled_at")) {
++    if (typeof raw.enrolled_at !== "string" || !isValidDate(raw.enrolled_at)) {
++      errors.enrolled_at = "enrolled_at harus berformat YYYY-MM-DD yang valid.";
++    } else {
++      out.enrolled_at = raw.enrolled_at;
++    }
++  }
++
++  if (present("class_status")) {
++    if (!ENROLLMENT_STATUSES.includes(raw.class_status as EnrollmentStatus)) {
++      errors.class_status = `class_status harus salah satu dari: ${ENROLLMENT_STATUSES.join(", ")}.`;
++    } else {
++      out.class_status = raw.class_status as EnrollmentStatus;
++    }
++  }
++
++  const hasEnrollmentDetail =
++    out.student_number !== undefined || out.enrolled_at !== undefined || out.class_status !== undefined;
++  if (hasEnrollmentDetail && !out.class_id && !errors.class_id) {
++    errors.class_id = "class_id wajib diisi jika mengirim student_number, enrolled_at, atau class_status.";
++  }
++
++  // orang tua / wali (parent_student)
++  if (present("parents")) {
++    out.parents = parseParents(raw.parents, errors);
++  }
++
++  if (Object.keys(errors).length > 0) {
++    throw new HttpError(422, "Data tidak valid.", errors);
++  }
++
++  return out;
++}
++
++function toEnrollment(p: Parsed): EnrollmentInput | undefined {
++  if (!p.class_id) return undefined;
++  return {
++    class_id: p.class_id,
++    ...(p.student_number !== undefined ? { student_number: p.student_number } : {}),
++    ...(p.enrolled_at !== undefined ? { enrolled_at: p.enrolled_at } : {}),
++    ...(p.class_status !== undefined ? { class_status: p.class_status } : {}),
++  };
++}
++
++export function parseCreateStudent(raw: unknown): CreateStudentInput {
++  const p = parseBody(raw, "create");
++  return {
++    full_name: p.full_name as string,
++    email: p.email as string,
++    phone: p.phone ?? null,
++    password: p.password ?? null,
++    enrollment: toEnrollment(p) ?? null,
++    parents: p.parents ?? [],
++  };
++}
++
++export function parseUpdateStudent(raw: unknown): UpdateStudentInput {
++  const p = parseBody(raw, "update");
++  const input: UpdateStudentInput = {
++    ...(p.full_name !== undefined ? { full_name: p.full_name } : {}),
++    ...(p.email !== undefined ? { email: p.email } : {}),
++    ...(p.phone !== undefined ? { phone: p.phone } : {}),
++    ...(p.is_active !== undefined ? { is_active: p.is_active } : {}),
++    ...(p.reset_password !== undefined ? { reset_password: p.reset_password } : {}),
++    ...(p.parents !== undefined ? { parents: p.parents } : {}),
++  };
++  const enrollment = toEnrollment(p);
++  if (enrollment) input.enrollment = enrollment;
++
++  if (Object.keys(input).length === 0) {
++    throw new HttpError(400, "Tidak ada field yang diubah.");
++  }
++  return input;
++}
++
++/* -------------------------------------------------------------------------- */
++/*  Query string untuk daftar siswa                                           */
++/* -------------------------------------------------------------------------- */
++
++export type ListParams = {
++  search?: string;
++  class_id?: string;
++  status?: EnrollmentStatus;
++  is_active?: boolean;
++  page: number;
++  per_page: number;
++};
++
++export function parseListParams(sp: URLSearchParams): ListParams {
++  const errors: Errors = {};
++
++  const page = Number(sp.get("page") ?? 1);
++  const perPage = Number(sp.get("per_page") ?? 20);
++  if (!Number.isInteger(page) || page < 1) errors.page = "page harus bilangan bulat ≥ 1.";
++  if (!Number.isInteger(perPage) || perPage < 1 || perPage > 100) {
++    errors.per_page = "per_page harus bilangan bulat 1–100.";
++  }
++
++  const classId = sp.get("class_id");
++  if (classId && !isUuid(classId)) errors.class_id = "class_id harus UUID yang valid.";
++
++  const status = sp.get("status");
++  if (status && !ENROLLMENT_STATUSES.includes(status as EnrollmentStatus)) {
++    errors.status = `status harus salah satu dari: ${ENROLLMENT_STATUSES.join(", ")}.`;
++  }
++
++  const isActive = sp.get("is_active");
++  if (isActive && isActive !== "true" && isActive !== "false") {
++    errors.is_active = "is_active harus true atau false.";
++  }
++
++  const search = sp.get("search")?.trim();
++  if (search && search.length > 100) errors.search = "search maksimal 100 karakter.";
++
++  if (Object.keys(errors).length > 0) {
++    throw new HttpError(422, "Parameter query tidak valid.", errors);
++  }
++
++  return {
++    page,
++    per_page: perPage,
++    ...(search ? { search } : {}),
++    ...(classId ? { class_id: classId } : {}),
++    ...(status ? { status: status as EnrollmentStatus } : {}),
++    ...(isActive ? { is_active: isActive === "true" } : {}),
++  };
++}
+diff --git a/lib/supabase/admin.ts b/lib/supabase/admin.ts
+new file mode 100644
+index 0000000..5e468fb
+--- /dev/null
++++ b/lib/supabase/admin.ts
+@@ -0,0 +1,29 @@
++import { createClient } from "@supabase/supabase-js";
++
++/**
++ * Supabase client dengan service role key.
++ *
++ * PENTING:
++ * - Client ini MELEWATI Row Level Security. Hanya gunakan di server
++ *   (route handler / server action), dan SELALU panggil `requireRole`
++ *   lebih dulu sebelum memakainya.
++ * - Jangan pernah mengimpor file ini dari komponen "use client".
++ * - SUPABASE_SERVICE_ROLE_KEY tidak boleh memakai prefix NEXT_PUBLIC_.
++ */
++export function createAdminClient() {
++  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
++  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
++
++  if (!url || !serviceRoleKey) {
++    throw new Error(
++      "NEXT_PUBLIC_SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY wajib diatur di .env.local."
++    );
++  }
++
++  return createClient(url, serviceRoleKey, {
++    auth: {
++      autoRefreshToken: false,
++      persistSession: false,
++    },
++  });
++}
