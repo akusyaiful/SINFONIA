@@ -9,33 +9,41 @@ const ALLOWED_ROLES = [
   "parent",
 ] as const;
 
+const NO_STORE = {
+  "Cache-Control": "private, no-store",
+};
+
+const PROFILE_COLUMNS =
+  "id, full_name, email, phone, avatar_url, must_change_password, is_active, created_at, updated_at";
+
 export async function GET() {
   try {
     // 1. Validasi autentikasi dan otorisasi
     const auth = await requireRole([...ALLOWED_ROLES]);
 
     if (!auth.authorized) {
-      return auth.response!;
+      return auth.response;
     }
 
     const { supabase, user } = auth;
 
     // 2. Ambil data profil pengguna
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select(
-        "id, full_name, email, phone, avatar_url, must_change_password, is_active, created_at, updated_at"
-      )
-      .eq("id", user.id)
-      .maybeSingle();
+    const { data: profile, error: profileError } =
+      await supabase
+        .from("profiles")
+        .select(PROFILE_COLUMNS)
+        .eq("id", user.id)
+        .maybeSingle();
 
     if (profileError) {
+      console.error("Get profile error:", profileError);
+
       return NextResponse.json(
         {
           success: false,
           message: "Gagal mengambil data profil.",
         },
-        { status: 500 }
+        { status: 500, headers: NO_STORE }
       );
     }
 
@@ -45,7 +53,7 @@ export async function GET() {
           success: false,
           message: "Profil pengguna tidak ditemukan.",
         },
-        { status: 404 }
+        { status: 404, headers: NO_STORE }
       );
     }
 
@@ -62,11 +70,7 @@ export async function GET() {
           roles: auth.roles,
         },
       },
-      {
-        headers: {
-          "Cache-Control": "private, no-store",
-        },
-      }
+      { status: 200, headers: NO_STORE }
     );
   } catch (error) {
     console.error("Get profile error:", error);
@@ -76,12 +80,7 @@ export async function GET() {
         success: false,
         message: "Terjadi kesalahan pada server.",
       },
-      {
-        status: 500,
-        headers: {
-          "Cache-Control": "private, no-store",
-        },
-      }
+      { status: 500, headers: NO_STORE }
     );
   }
 }
@@ -92,7 +91,7 @@ export async function PATCH(request: Request) {
     const auth = await requireRole([...ALLOWED_ROLES]);
 
     if (!auth.authorized) {
-      return auth.response!;
+      return auth.response;
     }
 
     const { supabase, user } = auth;
@@ -108,7 +107,7 @@ export async function PATCH(request: Request) {
           success: false,
           message: "Format JSON tidak valid.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
@@ -122,7 +121,7 @@ export async function PATCH(request: Request) {
           success: false,
           message: "Data yang dikirim tidak valid.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
@@ -142,7 +141,7 @@ export async function PATCH(request: Request) {
           message: "Terdapat field yang tidak diperbolehkan.",
           invalidFields,
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
@@ -150,9 +149,10 @@ export async function PATCH(request: Request) {
       return NextResponse.json(
         {
           success: false,
-          message: "Tidak ada data yang dikirim untuk diperbarui.",
+          message:
+            "Tidak ada data yang dikirim untuk diperbarui.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
@@ -174,7 +174,7 @@ export async function PATCH(request: Request) {
             message:
               "Nama lengkap wajib diisi dan maksimal 150 karakter.",
           },
-          { status: 400 }
+          { status: 400, headers: NO_STORE }
         );
       }
 
@@ -184,37 +184,38 @@ export async function PATCH(request: Request) {
     if ("phone" in input) {
       if (
         input.phone !== null &&
-        (typeof input.phone !== "string" ||
-          input.phone.trim().length > 30)
+        (
+          typeof input.phone !== "string" ||
+          input.phone.trim().length > 30
+        )
       ) {
         return NextResponse.json(
           {
             success: false,
             message: "Nomor telepon tidak valid.",
           },
-          { status: 400 }
+          { status: 400, headers: NO_STORE }
         );
       }
 
       updates.phone =
-        typeof input.phone === "string" && input.phone.trim() !== ""
+        typeof input.phone === "string" &&
+        input.phone.trim() !== ""
           ? input.phone.trim()
           : null;
     }
 
     // 5. Update profil pengguna
-    const { data: updatedProfile, error: updateError } =
-      await supabase
-        .from("profiles")
-        .update({
-          ...updates,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", user.id)
-        .select(
-          "id, full_name, email, phone, avatar_url, must_change_password, is_active, created_at, updated_at"
-        )
-        .single();
+    // updated_at ditangani otomatis oleh trigger database
+    const {
+      data: updatedProfile,
+      error: updateError,
+    } = await supabase
+      .from("profiles")
+      .update(updates)
+      .eq("id", user.id)
+      .select(PROFILE_COLUMNS)
+      .maybeSingle();
 
     if (updateError) {
       console.error("Update profile error:", updateError);
@@ -224,7 +225,18 @@ export async function PATCH(request: Request) {
           success: false,
           message: "Gagal memperbarui profil pengguna.",
         },
-        { status: 500 }
+        { status: 500, headers: NO_STORE }
+      );
+    }
+
+    if (!updatedProfile) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Profil tidak ditemukan atau akses tidak diizinkan.",
+        },
+        { status: 404, headers: NO_STORE }
       );
     }
 
@@ -238,11 +250,7 @@ export async function PATCH(request: Request) {
           email: user.email ?? updatedProfile.email,
         },
       },
-      {
-        headers: {
-          "Cache-Control": "private, no-store",
-        },
-      }
+      { status: 200, headers: NO_STORE }
     );
   } catch (error) {
     console.error("Patch profile error:", error);
@@ -252,12 +260,7 @@ export async function PATCH(request: Request) {
         success: false,
         message: "Terjadi kesalahan pada server.",
       },
-      {
-        status: 500,
-        headers: {
-          "Cache-Control": "private, no-store",
-        },
-      }
+      { status: 500, headers: NO_STORE }
     );
   }
 }

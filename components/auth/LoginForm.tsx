@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AssetIcon from "@/components/ui/AssetIcon";
 import { demoAccounts, loginContent, loginLinks, roleHints, type RoleHintKey } from "@/lib/auth/login-content";
-import { homePathForRoles } from "@/lib/auth/redirect";
+import { resolveLoginDestination } from "@/lib/auth/redirect";
 
 type LoginResponse = {
   success: boolean;
@@ -63,10 +63,11 @@ export default function LoginForm({ redirectTo = null, initialError = null }: Pr
         return;
       }
 
-      // Akun dengan password sementara wajib menggantinya lebih dulu (sama seperti aturan di proxy.ts).
-      const destination = body.data.mustChangePassword
-        ? "/change-password"
-        : (redirectTo ?? homePathForRoles(body.data.roles));
+      const destination = resolveLoginDestination(
+        body.data.roles,
+        body.data.mustChangePassword,
+        redirectTo
+      );
 
       router.replace(destination);
       router.refresh();

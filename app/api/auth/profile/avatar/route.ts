@@ -9,6 +9,10 @@ const ALLOWED_ROLES = [
   "parent",
 ] as const;
 
+const NO_STORE = {
+  "Cache-Control": "private, no-store",
+};
+
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
 
 const ALLOWED_TYPES: Record<string, string> = {
@@ -22,7 +26,8 @@ function extractAvatarPath(
   userId: string
 ): string | null {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseUrl =
+      process.env.NEXT_PUBLIC_SUPABASE_URL;
 
     if (!supabaseUrl) {
       return null;
@@ -37,14 +42,12 @@ function extractAvatarPath(
 
     const marker = "/storage/v1/object/public/avatars/";
 
-    if (!url.pathname.includes(marker)) {
+    if (!url.pathname.startsWith(marker)) {
       return null;
     }
 
-    const markerIndex = url.pathname.indexOf(marker);
-
     const path = decodeURIComponent(
-      url.pathname.substring(markerIndex + marker.length)
+      url.pathname.substring(marker.length)
     );
 
     if (
@@ -67,25 +70,28 @@ export async function POST(request: Request) {
     const auth = await requireRole([...ALLOWED_ROLES]);
 
     if (!auth.authorized) {
-      return auth.response!;
+      return auth.response;
     }
 
     const { supabase, user } = auth;
 
     // 2. Ambil profil pengguna
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("avatar_url")
-      .eq("id", user.id)
-      .maybeSingle();
+    const { data: profile, error: profileError } =
+      await supabase
+        .from("profiles")
+        .select("avatar_url")
+        .eq("id", user.id)
+        .maybeSingle();
 
     if (profileError) {
+      console.error("Get avatar profile error:", profileError);
+
       return NextResponse.json(
         {
           success: false,
           message: "Gagal memeriksa profil pengguna.",
         },
-        { status: 500 }
+        { status: 500, headers: NO_STORE }
       );
     }
 
@@ -95,11 +101,11 @@ export async function POST(request: Request) {
           success: false,
           message: "Profil pengguna tidak ditemukan.",
         },
-        { status: 404 }
+        { status: 404, headers: NO_STORE }
       );
     }
 
-    // 3. Ambil path avatar lama jika valid
+    // 3. Ambil path avatar lama
     const oldAvatarPath = profile.avatar_url
       ? extractAvatarPath(profile.avatar_url, user.id)
       : null;
@@ -115,7 +121,7 @@ export async function POST(request: Request) {
           success: false,
           message: "Format upload tidak valid.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
@@ -127,7 +133,7 @@ export async function POST(request: Request) {
           success: false,
           message: "File foto profil wajib diunggah.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
@@ -138,7 +144,7 @@ export async function POST(request: Request) {
           success: false,
           message: "Ukuran foto maksimal 2 MB.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
@@ -151,12 +157,13 @@ export async function POST(request: Request) {
           success: false,
           message: "Format foto harus JPG, PNG, atau WEBP.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
     // 7. Buat nama file unik
-    const fileName = `${user.id}/${crypto.randomUUID()}.${extension}`;
+    const fileName =
+      `${user.id}/${crypto.randomUUID()}.${extension}`;
 
     // 8. Upload ke Supabase Storage
     const { error: uploadError } = await supabase.storage
@@ -174,11 +181,11 @@ export async function POST(request: Request) {
           success: false,
           message: "Gagal mengunggah foto profil.",
         },
-        { status: 500 }
+        { status: 500, headers: NO_STORE }
       );
     }
 
-    // 9. Ambil URL publik
+    // 9. Ambil URL publik avatar
     const { data: publicUrlData } = supabase.storage
       .from("avatars")
       .getPublicUrl(fileName);
@@ -186,43 +193,56 @@ export async function POST(request: Request) {
     const avatarUrl = publicUrlData.publicUrl;
 
     // 10. Simpan URL ke tabel profiles
-    const { data: updatedProfile, error: updateError } = await supabase
+    // updated_at ditangani otomatis oleh trigger database
+    const {
+      data: updatedProfile,
+      error: updateError,
+    } = await supabase
       .from("profiles")
       .update({
         avatar_url: avatarUrl,
-        updated_at: new Date().toISOString(),
       })
       .eq("id", user.id)
       .select("id, full_name, avatar_url, updated_at")
       .maybeSingle();
 
     if (updateError || !updatedProfile) {
-      // Rollback upload jika update database gagal
-      const { error: rollbackError } = await supabase.storage
-        .from("avatars")
-        .remove([fileName]);
+      // Bersihkan file jika update database gagal
+      const { error: rollbackError } =
+        await supabase.storage
+          .from("avatars")
+          .remove([fileName]);
 
       if (rollbackError) {
-        console.error("Avatar rollback error:", rollbackError);
+        console.error(
+          "Avatar rollback error:",
+          rollbackError
+        );
       }
+
+      console.error("Update avatar error:", updateError);
 
       return NextResponse.json(
         {
           success: false,
           message: "Gagal menyimpan foto profil.",
         },
-        { status: 500 }
+        { status: 500, headers: NO_STORE }
       );
     }
 
-    // 11. Hapus avatar lama jika tersedia
+    // 11. Hapus avatar lama
     if (oldAvatarPath && oldAvatarPath !== fileName) {
-      const { error: deleteError } = await supabase.storage
-        .from("avatars")
-        .remove([oldAvatarPath]);
+      const { error: deleteError } =
+        await supabase.storage
+          .from("avatars")
+          .remove([oldAvatarPath]);
 
       if (deleteError) {
-        console.error("Gagal menghapus avatar lama:", deleteError);
+        console.error(
+          "Gagal menghapus avatar lama:",
+          deleteError
+        );
       }
     }
 
@@ -233,12 +253,7 @@ export async function POST(request: Request) {
         message: "Foto profil berhasil diperbarui.",
         data: updatedProfile,
       },
-      {
-        status: 200,
-        headers: {
-          "Cache-Control": "private, no-store",
-        },
-      }
+      { status: 200, headers: NO_STORE }
     );
   } catch (error) {
     console.error("Avatar upload error:", error);
@@ -248,12 +263,7 @@ export async function POST(request: Request) {
         success: false,
         message: "Terjadi kesalahan pada server.",
       },
-      {
-        status: 500,
-        headers: {
-          "Cache-Control": "private, no-store",
-        },
-      }
+      { status: 500, headers: NO_STORE }
     );
   }
 }
@@ -264,25 +274,28 @@ export async function DELETE() {
     const auth = await requireRole([...ALLOWED_ROLES]);
 
     if (!auth.authorized) {
-      return auth.response!;
+      return auth.response;
     }
 
     const { supabase, user } = auth;
 
     // 2. Ambil profil pengguna
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("avatar_url")
-      .eq("id", user.id)
-      .maybeSingle();
+    const { data: profile, error: profileError } =
+      await supabase
+        .from("profiles")
+        .select("avatar_url")
+        .eq("id", user.id)
+        .maybeSingle();
 
     if (profileError) {
+      console.error("Get avatar profile error:", profileError);
+
       return NextResponse.json(
         {
           success: false,
           message: "Gagal memeriksa profil pengguna.",
         },
-        { status: 500 }
+        { status: 500, headers: NO_STORE }
       );
     }
 
@@ -292,18 +305,18 @@ export async function DELETE() {
           success: false,
           message: "Profil pengguna tidak ditemukan.",
         },
-        { status: 404 }
+        { status: 404, headers: NO_STORE }
       );
     }
 
-    // 3. Periksa avatar
+    // 3. Periksa apakah pengguna memiliki avatar
     if (!profile.avatar_url) {
       return NextResponse.json(
         {
           success: false,
           message: "Pengguna belum memiliki foto profil.",
         },
-        { status: 404 }
+        { status: 404, headers: NO_STORE }
       );
     }
 
@@ -317,37 +330,44 @@ export async function DELETE() {
       return NextResponse.json(
         {
           success: false,
-          message: "URL foto profil tidak valid atau akses tidak diizinkan.",
+          message:
+            "URL foto profil tidak valid atau akses tidak diizinkan.",
         },
-        { status: 403 }
+        { status: 403, headers: NO_STORE }
       );
     }
 
     // 5. Lepaskan URL avatar dari profil
-    const { data: updatedProfile, error: updateError } = await supabase
+    // updated_at ditangani otomatis oleh trigger database
+    const {
+      data: updatedProfile,
+      error: updateError,
+    } = await supabase
       .from("profiles")
       .update({
         avatar_url: null,
-        updated_at: new Date().toISOString(),
       })
       .eq("id", user.id)
       .select("id")
       .maybeSingle();
 
     if (updateError || !updatedProfile) {
+      console.error("Remove avatar URL error:", updateError);
+
       return NextResponse.json(
         {
           success: false,
           message: "Gagal memperbarui data profil.",
         },
-        { status: 500 }
+        { status: 500, headers: NO_STORE }
       );
     }
 
     // 6. Hapus file dari Supabase Storage
-    const { error: deleteError } = await supabase.storage
-      .from("avatars")
-      .remove([avatarPath]);
+    const { error: deleteError } =
+      await supabase.storage
+        .from("avatars")
+        .remove([avatarPath]);
 
     if (deleteError) {
       console.error("Avatar deletion error:", deleteError);
@@ -355,9 +375,10 @@ export async function DELETE() {
       return NextResponse.json(
         {
           success: false,
-          message: "Avatar dilepas dari profil, tetapi file gagal dihapus.",
+          message:
+            "Avatar dilepas dari profil, tetapi file gagal dihapus.",
         },
-        { status: 500 }
+        { status: 500, headers: NO_STORE }
       );
     }
 
@@ -370,12 +391,7 @@ export async function DELETE() {
           avatar_url: null,
         },
       },
-      {
-        status: 200,
-        headers: {
-          "Cache-Control": "private, no-store",
-        },
-      }
+      { status: 200, headers: NO_STORE }
     );
   } catch (error) {
     console.error("Avatar deletion error:", error);
@@ -385,12 +401,7 @@ export async function DELETE() {
         success: false,
         message: "Terjadi kesalahan pada server.",
       },
-      {
-        status: 500,
-        headers: {
-          "Cache-Control": "private, no-store",
-        },
-      }
+      { status: 500, headers: NO_STORE }
     );
   }
 }

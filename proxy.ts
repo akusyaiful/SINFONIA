@@ -33,12 +33,13 @@ export async function proxy(request: NextRequest) {
   );
 
   // 1. Validasi session
-  const {
-    data: { claims },
-    error: authError,
-  } = await supabase.auth.getClaims();
+const { data, error: authError } =
+  await supabase.auth.getClaims();
 
-  const isAuthenticated = !authError && !!claims?.sub;
+
+const claims = data?.claims;
+
+const isAuthenticated = !authError && !!claims?.sub;
 
   const pathname = request.nextUrl.pathname;
 
