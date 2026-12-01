@@ -152,3 +152,10 @@ export type ResetStudentPasswordResponse = {
   temporary_password?: string;
   errors?: Record<string, string>;
 };
+
+export type UpdateStudentStatusResponse = {
+  success: boolean;
+  message?: string;
+  data?: Student;
+  errors?: Record<string, string>;
+};
