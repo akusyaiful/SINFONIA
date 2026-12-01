@@ -10,6 +10,10 @@ const ALLOWED_ROLES = [
   "parent",
 ] as const;
 
+const NO_STORE = {
+  "Cache-Control": "private, no-store",
+};
+
 export async function PATCH(request: Request) {
   try {
     // 1. Validasi autentikasi, status akun, dan role
@@ -32,7 +36,7 @@ export async function PATCH(request: Request) {
           success: false,
           message: "Format JSON tidak valid.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
@@ -46,7 +50,7 @@ export async function PATCH(request: Request) {
           success: false,
           message: "Data yang dikirim tidak valid.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
@@ -70,62 +74,45 @@ export async function PATCH(request: Request) {
           message: "Terdapat field yang tidak diperbolehkan.",
           invalidFields,
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
-    if (Object.keys(input).length !== 3) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Semua field password wajib diisi.",
-        },
-        { status: 400 }
-      );
-    }
-
-    // 4. Validasi tipe data password
+    // 4. Ambil data password
     const currentPassword = input.current_password;
     const newPassword = input.new_password;
     const confirmPassword = input.confirm_password;
 
+    // 5. Validasi tipe dan kelengkapan password
     if (
       typeof currentPassword !== "string" ||
       typeof newPassword !== "string" ||
-      typeof confirmPassword !== "string"
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Semua password harus berupa teks.",
-        },
-        { status: 400 }
-      );
-    }
-
-    // 5. Validasi password kosong
-    if (
-      currentPassword.trim() === "" ||
-      newPassword.trim() === "" ||
-      confirmPassword.trim() === ""
+      typeof confirmPassword !== "string" ||
+      !currentPassword.trim() ||
+      !newPassword.trim() ||
+      !confirmPassword.trim()
     ) {
       return NextResponse.json(
         {
           success: false,
           message: "Semua field password wajib diisi.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
     // 6. Validasi panjang password baru
-    if (newPassword.length < 8 || newPassword.length > 72) {
+    if (
+      newPassword.length < 8 ||
+      Buffer.byteLength(newPassword, "utf8") > 72
+    ) {
       return NextResponse.json(
         {
           success: false,
-          message: "Password baru harus terdiri dari 8–72 karakter.",
+          message:
+            "Password minimal 8 karakter dan maksimal 72 byte.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
@@ -136,18 +123,19 @@ export async function PATCH(request: Request) {
           success: false,
           message: "Konfirmasi password baru tidak cocok.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
-    // 8. Pastikan password baru berbeda dari password lama
+    // 8. Pastikan password baru berbeda
     if (newPassword === currentPassword) {
       return NextResponse.json(
         {
           success: false,
-          message: "Password baru harus berbeda dari password lama.",
+          message:
+            "Password baru harus berbeda dari password lama.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
@@ -158,11 +146,11 @@ export async function PATCH(request: Request) {
           success: false,
           message: "Email pengguna tidak ditemukan.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
-    // 10. Buat client sementara untuk verifikasi password lama
+    // 10. Buat client sementara untuk verifikasi
     const verifyClient = createSupabaseClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
@@ -194,11 +182,32 @@ export async function PATCH(request: Request) {
           success: false,
           message: "Password lama yang dimasukkan tidak benar.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
-    // 12. Perbarui password menggunakan session utama
+    // 12. Akhiri session sementara
+    const { error: signOutError } =
+      await verifyClient.auth.signOut({
+        scope: "local",
+      });
+
+    if (signOutError) {
+      console.error(
+        "Verification session cleanup error:",
+        signOutError.message
+      );
+
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Gagal menyelesaikan verifikasi password.",
+        },
+        { status: 500, headers: NO_STORE }
+      );
+    }
+
+    // 13. Perbarui password menggunakan session utama
     const { error: updatePasswordError } =
       await supabase.auth.updateUser({
         password: newPassword,
@@ -210,32 +219,7 @@ export async function PATCH(request: Request) {
           success: false,
           message: "Gagal memperbarui password.",
         },
-        { status: 400 }
-      );
-    }
-
-    // 13. Perbarui status pergantian password
-    const { error: profileUpdateError } = await supabase
-      .from("profiles")
-      .update({
-        must_change_password: false,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", user.id);
-
-    if (profileUpdateError) {
-      console.error(
-        "Gagal memperbarui status password:",
-        profileUpdateError
-      );
-
-      return NextResponse.json(
-        {
-          success: false,
-          message:
-            "Password berhasil diubah, tetapi status profil gagal diperbarui.",
-        },
-        { status: 500 }
+        { status: 400, headers: NO_STORE }
       );
     }
 
@@ -248,12 +232,7 @@ export async function PATCH(request: Request) {
           must_change_password: false,
         },
       },
-      {
-        status: 200,
-        headers: {
-          "Cache-Control": "private, no-store",
-        },
-      }
+      { status: 200, headers: NO_STORE }
     );
   } catch (error) {
     console.error("Change password error:", error);
@@ -263,12 +242,7 @@ export async function PATCH(request: Request) {
         success: false,
         message: "Terjadi kesalahan pada server.",
       },
-      {
-        status: 500,
-        headers: {
-          "Cache-Control": "private, no-store",
-        },
-      }
+      { status: 500, headers: NO_STORE }
     );
   }
 }

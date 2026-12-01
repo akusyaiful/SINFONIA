@@ -5,15 +5,15 @@
 
 export const loginContent = {
   appName: "SINfonia",
-  appBadge: "LMS v2.4",
+  appBadge: "LMS v1.0",
   appTagline: "Sistem Informasi Akademik & Karakter",
   schoolBadge: "MI Nashrul Fajar Unggulan",
   headline: ["Membentuk Generasi Qur'ani,", "Cerdas, dan Berakhlak Mulia"],
   description:
     "Platform terpadu pembelajaran tematik Kemenag, monitoring hafalan Tahfidz, dan pencatatan Mutaba'ah Yaumiyah dalam satu pintu.",
   rolesHeading: "INTEGRASI 4 PERAN UTAMA MADRASAH",
-  academicPeriod: "Tahun Ajaran 2024/2025 • Semester Genap",
-  version: "Versi 2.4.0",
+  academicPeriod: "Tahun Ajaran 2026/2027 • Semester Ganjil",
+  version: "Versi 1.0.0",
   formTitle: "Selamat Datang di SINfonia",
   formSubtitle: "Silakan masukkan kredensial akun madrasah Anda untuk melanjutkan.",
   testimonial: {
@@ -21,7 +21,7 @@ export const loginContent = {
     title: "Kepala Madrasah Ibtidaiyah Nashrul Fajar",
     quote:
       "\"Pendidikan terbaik adalah ikhtiar bersama yang menyatukan doa guru, keteladanan orang tua, serta keikhlasan santri.\"",
-    note: "Gunakan NIP / NISN / No. Induk atau Email terdaftar untuk masuk ke portal peran masing-masing.",
+    note: "Gunakan Email terdaftar untuk masuk ke portal peran masing-masing.",
   },
   help: "Belum memiliki akun atau terkendala login? Hubungi Administrator Madrasah / Tata Usaha MI Nashrul Fajar.",
 } as const;
@@ -82,11 +82,11 @@ export type RoleHintKey = "umum" | "guru" | "siswa" | "wali";
 export const roleHints: Record<RoleHintKey, { text: string; identifier: string }> = {
   umum: {
     text: "Login Umum: Masukkan identitas resmi sesuai berkas madrasah.",
-    identifier: "NIP / NISN / Email",
+    identifier: "Email",
   },
-  guru: { text: "Login Guru: Gunakan NIP atau email madrasah Anda.", identifier: "NIP / Email" },
-  siswa: { text: "Login Santri: Gunakan NISN atau email dari madrasah.", identifier: "NISN / Email" },
-  wali: { text: "Login Wali Santri: Gunakan email yang didaftarkan.", identifier: "Email" },
+  guru: { text: "Login Guru: Gunakan email.", identifier: "Email" },
+  siswa: { text: "Login Santri: Gunakan email.", identifier: "Email" },
+  wali: { text: "Login Wali Santri: Gunakan email.", identifier: "Email" },
 };
 
 /**
