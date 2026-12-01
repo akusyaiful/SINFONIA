@@ -468,6 +468,12 @@ export async function createStudent(input: CreateStudentInput, actorId: string) 
 /* -------------------------------------------------------------------------- */
 
 export async function updateStudent(id: string, input: UpdateStudentInput, actorId: string) {
+  if (id === actorId && input.is_active === false) {
+    throw new HttpError(
+      400,
+      "Anda tidak bisa menonaktifkan akun Anda sendiri."
+    );
+  }
   const admin = createAdminClient();
 
   const { data: current, error: currentError } = await admin

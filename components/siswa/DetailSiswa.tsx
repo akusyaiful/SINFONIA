@@ -29,6 +29,8 @@ import {
   RefreshCw,
   AlertCircle,
   CalendarDays,
+  UserCheck,
+  UserX,
 } from "lucide-react";
 
 import type {
@@ -39,6 +41,7 @@ import type {
 } from "@/lib/siswa/types";
 
 import ResetStudentPasswordModal from "./ResetStudentPasswordModal";
+import StudentAccountStatusModal from "./StudentAccountStatusModal";
 
 const LIST_PATH = "/admin/pengguna/siswa";
 
@@ -216,6 +219,7 @@ export default function DetailSiswa({
     useState(0);
 
   const [showResetPassword, setShowResetPassword] = useState(false);
+  const [showStatusModal, setShowStatusModal] = useState(false);
 
   // 1. Ambil detail siswa dan metadata
   useEffect(() => {
@@ -536,6 +540,28 @@ export default function DetailSiswa({
 
             <button
               type="button"
+              onClick={() => setShowStatusModal(true)}
+              className={`${btn} ${
+                student.is_active
+                  ? "border-red-200 text-red-600 hover:bg-red-50"
+                  : "border-secondary/30 text-emerald-700 hover:bg-secondary/10"
+              }`}
+            >
+              {student.is_active ? (
+                <>
+                  <UserX size={15} />
+                  Nonaktifkan Akun
+                </>
+              ) : (
+                <>
+                  <UserCheck size={15} />
+                  Aktifkan Akun
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
               aria-label="Muat ulang detail siswa"
               onClick={() =>
                 setRefreshKey((value) => value + 1)
@@ -551,6 +577,16 @@ export default function DetailSiswa({
               key={student.id}
               student={student}
               onClose={() => setShowResetPassword(false)}
+              onSuccess={() => {
+                setRefreshKey((value) => value + 1);
+              }}
+            />
+          )}
+          {showStatusModal && (
+            <StudentAccountStatusModal
+              key={student.id}
+              student={student}
+              onClose={() => setShowStatusModal(false)}
               onSuccess={() => {
                 setRefreshKey((value) => value + 1);
               }}

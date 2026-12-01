@@ -21,8 +21,10 @@ import {
   Pencil,
   LoaderCircle,
   RefreshCw,
+  UserCheck,
 } from "lucide-react";
 import ResetStudentPasswordModal from "./ResetStudentPasswordModal";
+import StudentAccountStatusModal from "./StudentAccountStatusModal";
 
 import type {
   Student,
@@ -159,6 +161,7 @@ export default function DaftarSiswa() {
   const [selected, setSelected] = useState<string[]>([]);
 
   const [resetStudent, setResetStudent] = useState<Student | null>(null);
+  const [statusStudent, setStatusStudent] = useState<Student | null>(null);
 
   // 1. Debounce pencarian
   useEffect(() => {
@@ -868,6 +871,32 @@ export default function DaftarSiswa() {
                           >
                             <KeyRound size={17} />
                           </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setStatusStudent(student)}
+                            aria-label={
+                              student.is_active
+                                ? `Nonaktifkan akun ${student.full_name}`
+                                : `Aktifkan akun ${student.full_name}`
+                            }
+                            title={
+                              student.is_active
+                                ? "Nonaktifkan Akun"
+                                : "Aktifkan Akun"
+                            }
+                            className={`${iconBtn} ${
+                              student.is_active
+                                ? "text-red-600 hover:bg-red-50 hover:text-red-700"
+                                : "text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
+                            }`}
+                          >
+                            {student.is_active ? (
+                              <UserX size={17} />
+                            ) : (
+                              <UserCheck size={17} />
+                            )}
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -986,6 +1015,17 @@ export default function DaftarSiswa() {
           key={resetStudent.id}
           student={resetStudent}
           onClose={() => setResetStudent(null)}
+          onSuccess={() => {
+            setRefreshKey((value) => value + 1);
+          }}
+        />
+      )}
+
+      {statusStudent && (
+        <StudentAccountStatusModal
+          key={statusStudent.id}
+          student={statusStudent}
+          onClose={() => setStatusStudent(null)}
           onSuccess={() => {
             setRefreshKey((value) => value + 1);
           }}
