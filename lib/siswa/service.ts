@@ -152,47 +152,113 @@ async function assertStudent(admin: AdminClient, id: string) {
 /*  READ                                                                      */
 /* -------------------------------------------------------------------------- */
 
+
 export async function listStudents(params: ListParams) {
   const admin = createAdminClient();
 
-  // Filter kelas/status pada tabel relasi membutuhkan inner join.
-  const filterByEnrollment = Boolean(params.class_id || params.status);
-  const enrollmentEmbed = `class_students${filterByEnrollment ? "!inner" : ""}(${ENROLLMENT_COLUMNS})`;
+  // 1. Tentukan jenis relasi penempatan kelas
+  const filterByEnrollment = Boolean(
+    params.class_id || params.status
+  );
 
+  const enrollmentEmbed =
+    `class_students${filterByEnrollment ? "!inner" : ""}(${ENROLLMENT_COLUMNS})`;
+
+  const parentEmbed =
+    `parent_student!parent_student_student_id_fkey(${PARENT_COLUMNS})`;
+
+  // 2. Ambil profil siswa beserta kelas dan orang tua
   let query = admin
     .from("profiles")
-    .select(`${PROFILE_COLUMNS}, user_roles!inner(role), ${enrollmentEmbed}`, { count: "exact" })
+    .select(
+      `${PROFILE_COLUMNS},
+      user_roles!inner(role),
+      ${enrollmentEmbed},
+      ${parentEmbed}`,
+      {
+        count: "exact",
+      }
+    )
     .eq("user_roles.role", "student");
 
-  if (params.class_id) query = query.eq("class_students.class_id", params.class_id);
-  if (params.status) query = query.eq("class_students.status", params.status);
-  if (params.is_active !== undefined) query = query.eq("is_active", params.is_active);
-
-  if (params.search) {
-    // Karakter ini punya arti khusus di sintaks filter PostgREST.
-    const term = params.search.replace(/[,()%*\\]/g, " ").trim();
-    if (term) query = query.or(`full_name.ilike.%${term}%,email.ilike.%${term}%`);
+  // 3. Filter kelas
+  if (params.class_id) {
+    query = query.eq(
+      "class_students.class_id",
+      params.class_id
+    );
   }
 
-  const from = (params.page - 1) * params.per_page;
-  const { data, count, error } = await query
-    .order("full_name", { ascending: true })
-    .order("id", { ascending: true })
-    .range(from, from + params.per_page - 1);
+  // 4. Filter status penempatan
+  if (params.status) {
+    query = query.eq(
+      "class_students.status",
+      params.status
+    );
+  }
 
-  if (error) throw dbError(error, "listStudents");
+  // 5. Filter status akun
+  if (params.is_active !== undefined) {
+    query = query.eq(
+      "is_active",
+      params.is_active
+    );
+  }
+
+  // 6. Pencarian nama dan email
+  if (params.search) {
+    const term = params.search
+      .replace(/[,()%*\\]/g, " ")
+      .trim();
+
+    if (term) {
+      query = query.or(
+        `full_name.ilike.%${term}%,email.ilike.%${term}%`
+      );
+    }
+  }
+
+  // 7. Pagination
+  const from =
+    (params.page - 1) * params.per_page;
+
+  const to =
+    from + params.per_page - 1;
+
+  const { data, count, error } = await query
+    .order("full_name", {
+      ascending: true,
+    })
+    .order("id", {
+      ascending: true,
+    })
+    .range(from, to);
+
+  // 8. Penanganan error
+  if (error) {
+    throw dbError(error, "listStudents");
+  }
 
   const total = count ?? 0;
+
+  // 9. Return data dan pagination
   return {
-    items: ((data ?? []) as unknown as StudentRow[]).map(toStudent),
+    items: (
+      (data ?? []) as unknown as StudentRow[]
+    ).map(toStudent),
+
     pagination: {
       page: params.page,
       per_page: params.per_page,
       total,
-      total_pages: Math.max(1, Math.ceil(total / params.per_page)),
+      total_pages: Math.max(
+        1,
+        Math.ceil(total / params.per_page)
+      ),
     },
   };
 }
+
 
 export async function getStudent(id: string): Promise<Student> {
   const admin = createAdminClient();

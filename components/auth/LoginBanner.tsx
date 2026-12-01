@@ -80,7 +80,7 @@ export default function LoginBanner() {
         <figcaption className="flex items-center gap-3">
           <div className="relative size-10 shrink-0 overflow-hidden rounded-full border border-white/30">
             <Image
-              src="/images/login/kepala-madrasah.png"
+              src="/images/login/kepala-madrasah.jpg"
               alt={`Foto ${testimonial.name}`}
               fill
               sizes="40px"

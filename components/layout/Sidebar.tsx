@@ -7,9 +7,9 @@ import { usePathname } from "next/navigation";
 import {
   GraduationCap,
   CircleHelp,
-  ExternalLink,
   LogOut,
   LoaderCircle,
+  Lock,
 } from "lucide-react";
 import {
   menuByRole,
@@ -29,6 +29,7 @@ export default function Sidebar({ role }: { role: Role }) {
     (section) => section.items
   );
 
+  // Logout
   async function handleLogout() {
     if (isLoggingOut) return;
 
@@ -50,7 +51,6 @@ export default function Sidebar({ role }: { role: Role }) {
         );
       }
 
-      // Navigasi penuh untuk membersihkan router cache
       window.location.replace("/login");
     } catch (error) {
       setLogoutError(
@@ -75,6 +75,7 @@ export default function Sidebar({ role }: { role: Role }) {
           <p className="font-heading text-lg font-extrabold leading-tight text-primary">
             SINfonia LMS
           </p>
+
           <p className="text-xs text-neutral/70">
             MI Nashrul Fajar • {roleLabel[role]}
           </p>
@@ -84,70 +85,142 @@ export default function Sidebar({ role }: { role: Role }) {
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto p-3">
         <ul className="space-y-1">
-          {items.map(({ label, href, icon: Icon, children }) => {
-            const active = children
-              ? pathname === href ||
-                pathname.startsWith(`${href}/`)
-              : pathname === href;
+          {items.map(
+            ({
+              label,
+              href,
+              icon: Icon,
+              children,
+              disabled,
+            }) => {
+              const active =
+                !disabled &&
+                (href === "/admin"
+                  ? pathname === href
+                  : pathname === href ||
+                    pathname.startsWith(`${href}/`));
 
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
-                    active
-                      ? "bg-primary/10 text-primary"
-                      : "text-neutral hover:bg-primary/5"
-                  }`}
-                >
-                  <Icon size={20} />
+              return (
+                <li key={href}>
+                  {/* Menu belum tersedia */}
+                  {disabled ? (
+                    <button
+                      type="button"
+                      disabled
+                      title="Fitur sedang dalam pengembangan"
+                      className="flex w-full cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-neutral/40"
+                    >
+                      <Icon
+                        size={20}
+                        className="shrink-0"
+                      />
 
-                  <span className="flex-1">{label}</span>
+                      <span className="flex-1">
+                        {label}
+                      </span>
 
-                  {active && children && (
-                    <span className="size-1.5 rounded-full bg-primary" />
+                      <Lock
+                        size={13}
+                        className="shrink-0"
+                      />
+                    </button>
+                  ) : (
+                    /* Menu tersedia */
+                    <Link
+                      href={href}
+                      className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
+                        active
+                          ? "bg-primary/10 text-primary"
+                          : "text-neutral hover:bg-primary/5"
+                      }`}
+                    >
+                      <Icon
+                        size={20}
+                        className="shrink-0"
+                      />
+
+                      <span className="flex-1">
+                        {label}
+                      </span>
+
+                      {active && children && (
+                        <span className="size-1.5 rounded-full bg-primary" />
+                      )}
+                    </Link>
                   )}
-                </Link>
 
-                {active && children && (
-                  <ul className="mt-1 space-y-0.5 pl-11">
-                    {children.map((child) => (
-                      <li key={child.href}>
-                        <Link
-                          href={child.href}
-                          className={`block rounded-md px-2 py-1.5 text-sm hover:text-primary ${
-                            pathname === child.href ||
-                            pathname.startsWith(`${child.href}/`)
-                              ? "font-semibold text-primary"
-                              : "text-neutral/80"
-                          }`}
-                        >
-                          {child.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            );
-          })}
+                  {/* Submenu */}
+                  {active && children && (
+                    <ul className="mt-1 space-y-0.5 pl-11">
+                      {children.map((child) => {
+                        const childActive =
+                          pathname === child.href ||
+                          pathname.startsWith(
+                            `${child.href}/`
+                          );
+
+                        return (
+                          <li key={child.href}>
+                            {child.disabled ? (
+                              <button
+                                type="button"
+                                disabled
+                                title="Fitur sedang dalam pengembangan"
+                                className="flex w-full cursor-not-allowed items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-neutral/40"
+                              >
+                                <span className="flex-1">
+                                  {child.label}
+                                </span>
+
+                                <Lock
+                                  size={12}
+                                  className="shrink-0"
+                                />
+                              </button>
+                            ) : (
+                              <Link
+                                href={child.href}
+                                className={`block rounded-md px-2 py-1.5 text-sm hover:text-primary ${
+                                  childActive
+                                    ? "font-semibold text-primary"
+                                    : "text-neutral/80"
+                                }`}
+                              >
+                                {child.label}
+                              </Link>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </li>
+              );
+            }
+          )}
         </ul>
       </nav>
 
       {/* Footer */}
       <div className="space-y-1 border-t border-primary/10 p-3 text-sm font-semibold">
-        <Link
-          href="/bantuan"
-          className="flex items-center gap-3 rounded-lg bg-tertiary/10 px-3 py-2.5 text-primary hover:bg-tertiary/20"
+        {/* Bantuan belum tersedia */}
+        <button
+          type="button"
+          disabled
+          title="Fitur sedang dalam pengembangan"
+          className="flex w-full cursor-not-allowed items-center gap-3 rounded-lg bg-primary/5 px-3 py-2.5 text-left text-neutral/40"
         >
-          <CircleHelp size={20} />
+          <CircleHelp
+            size={20}
+            className="shrink-0"
+          />
 
           <span className="flex-1">
             Bantuan & Dukungan
           </span>
 
-          <ExternalLink size={14} />
-        </Link>
+          <Lock size={13} />
+        </button>
 
         {/* Logout */}
         <button
