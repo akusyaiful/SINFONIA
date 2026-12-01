@@ -118,3 +118,37 @@ export type CreateStudentResponse = {
   temporary_password?: string;
   errors?: Record<string, string>;
 };
+
+export type StudentDetailResponse = {
+  success: boolean;
+  message?: string;
+  data: Student;
+};
+
+export type UpdateStudentPayload = {
+  full_name?: string;
+  email?: string;
+  phone?: string | null;
+  class_id?: string;
+  student_number?: string | null;
+  class_status?: "active";
+  parents?: {
+    parent_id: string;
+    relationship: string | null;
+  }[];
+};
+
+export type UpdateStudentResponse = {
+  success: boolean;
+  message?: string;
+  data?: Student;
+  errors?: Record<string, string>;
+};
+
+export type ResetStudentPasswordResponse = {
+  success: boolean;
+  message?: string;
+  data?: Student;
+  temporary_password?: string;
+  errors?: Record<string, string>;
+};

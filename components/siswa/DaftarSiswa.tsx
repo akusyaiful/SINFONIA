@@ -22,6 +22,7 @@ import {
   LoaderCircle,
   RefreshCw,
 } from "lucide-react";
+import ResetStudentPasswordModal from "./ResetStudentPasswordModal";
 
 import type {
   Student,
@@ -156,6 +157,8 @@ export default function DaftarSiswa() {
 
   // Multi-selection
   const [selected, setSelected] = useState<string[]>([]);
+
+  const [resetStudent, setResetStudent] = useState<Student | null>(null);
 
   // 1. Debounce pencarian
   useEffect(() => {
@@ -838,31 +841,29 @@ export default function DaftarSiswa() {
                       {/* Aksi */}
                       <td className="px-3 py-4">
                         <div className="flex items-center justify-center gap-1">
-                          <button
-                            type="button"
-                            disabled
-                            aria-label="Lihat detail"
-                            title="Detail siswa belum terintegrasi"
+                          <Link
+                            href={`/admin/pengguna/siswa/${student.id}`}
+                            aria-label={`Lihat detail ${student.full_name}`}
+                            title="Lihat Detail Siswa"
                             className={iconBtn}
                           >
                             <Eye size={17} />
-                          </button>
+                          </Link>
 
-                          <button
-                            type="button"
-                            disabled
-                            aria-label="Ubah siswa"
-                            title="Edit siswa belum terintegrasi"
+                          <Link
+                            href={`/admin/pengguna/siswa/${student.id}/edit`}
+                            aria-label={`Ubah data ${student.full_name}`}
+                            title="Edit Siswa"
                             className={iconBtn}
                           >
                             <Pencil size={17} />
-                          </button>
+                          </Link>
 
                           <button
                             type="button"
-                            disabled
-                            aria-label="Reset password"
-                            title="Reset password belum terintegrasi"
+                            onClick={() => setResetStudent(student)}
+                            aria-label={`Reset password ${student.full_name}`}
+                            title="Reset Kata Sandi"
                             className={iconBtn}
                           >
                             <KeyRound size={17} />
@@ -978,6 +979,17 @@ export default function DaftarSiswa() {
             Batalkan Pilihan
           </button>
         </section>
+      )}
+
+      {resetStudent && (
+        <ResetStudentPasswordModal
+          key={resetStudent.id}
+          student={resetStudent}
+          onClose={() => setResetStudent(null)}
+          onSuccess={() => {
+            setRefreshKey((value) => value + 1);
+          }}
+        />
       )}
     </div>
   );
