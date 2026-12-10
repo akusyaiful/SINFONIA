@@ -4,32 +4,32 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE = /^\+?[0-9][0-9\s\-()]{4,18}[0-9]$/;
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-export type TeacherProfilePatch = {
+export type ManagedProfilePatch = {
   full_name?: string;
   email?: string;
   phone?: string | null;
   is_active?: boolean;
 };
 
-export type CreateTeacherInput = {
+export type CreateManagedAccountInput = {
   full_name: string;
   email: string;
   phone: string | null;
 };
 
-export type TeacherListParams = {
+export type ManagedAccountListParams = {
   search?: string;
   is_active?: boolean;
   page: number;
   per_page: number;
 };
 
-export function validateTeacherId(id: string) {
-  if (!UUID.test(id)) throw new HttpError(400, "ID guru tidak valid.");
-  return id;
+export function validateAccountId(id: string, label: string) {
+  if (!UUID.test(id)) throw new HttpError(400, `ID ${label} tidak valid.`);
+  return id.toLowerCase();
 }
 
-export async function readTeacherBody(request: Request): Promise<Record<string, unknown>> {
+export async function readJsonObject(request: Request): Promise<Record<string, unknown>> {
   let body: unknown;
   try {
     body = await request.json();
@@ -43,9 +43,9 @@ export async function readTeacherBody(request: Request): Promise<Record<string, 
   return body as Record<string, unknown>;
 }
 
-function parseProfileFields(body: Record<string, unknown>): TeacherProfilePatch {
+function parseProfileFields(body: Record<string, unknown>): ManagedProfilePatch {
   const errors: Record<string, string> = {};
-  const fields: TeacherProfilePatch = {};
+  const fields: ManagedProfilePatch = {};
 
   if ("full_name" in body) {
     const name = typeof body.full_name === "string"
@@ -80,7 +80,7 @@ function parseProfileFields(body: Record<string, unknown>): TeacherProfilePatch 
   return fields;
 }
 
-export function parseCreateTeacher(body: Record<string, unknown>): CreateTeacherInput {
+export function parseCreateManagedAccount(body: Record<string, unknown>): CreateManagedAccountInput {
   const { full_name, email, phone } = parseProfileFields({
     full_name: body.full_name,
     email: body.email,
@@ -89,7 +89,7 @@ export function parseCreateTeacher(body: Record<string, unknown>): CreateTeacher
   return { full_name: full_name!, email: email!, phone: phone ?? null };
 }
 
-export function parseUpdateTeacher(body: Record<string, unknown>) {
+export function parseUpdateManagedAccount(body: Record<string, unknown>) {
   const profile = parseProfileFields(body);
   if ("reset_password" in body && typeof body.reset_password !== "boolean") {
     throw new HttpError(422, "Data tidak valid.", { reset_password: "reset_password harus boolean." });
@@ -106,7 +106,7 @@ export function parseUpdateTeacher(body: Record<string, unknown>) {
   return { resetPassword: false as const, profile };
 }
 
-export function parseTeacherListParams(query: URLSearchParams): TeacherListParams {
+export function parseManagedAccountListParams(query: URLSearchParams): ManagedAccountListParams {
   const page = Number(query.get("page") ?? 1);
   const perPage = Number(query.get("per_page") ?? 20);
   const isActive = query.get("is_active");
