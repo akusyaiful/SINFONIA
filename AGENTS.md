@@ -55,3 +55,33 @@ skillkit read <skill-name>
 ```
 
 Skills are loaded on-demand to keep context clean. Only load skills when relevant to the current task.
+
+## Agent Skills Usage
+
+Use installed skills when relevant to the current task.
+
+- New feature analysis: brainstorming
+- Implementation planning: writing-plans
+- Plan execution: executing-plans
+- UI development: frontend-design
+- React optimization: vercel-react-best-practices
+- UI/UX audit: web-design-guidelines
+- API development: api-design-principles
+- Database development: supabase-postgres-best-practices
+- Supabase integration: supabase
+- Security audit: security-best-practices
+- Debugging: systematic-debugging
+- Testing: test-driven-development
+- Browser testing: playwright
+- Code review: requesting-code-review
+- Final validation: verification-before-completion
+
+Rules:
+- Select only skills relevant to the current task.
+- Preserve existing architecture and coding conventions.
+- Reuse existing components whenever possible.
+- Do not install dependencies without approval.
+- Do not create Git worktrees without approval.
+- Do not commit or push without explicit permission.
+- Report which skills were used.
+- Verify changes before declaring completion.
