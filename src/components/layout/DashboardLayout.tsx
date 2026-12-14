@@ -9,6 +9,16 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   useEffect(() => setOpen(false), [pathname]);
+
+  if (pathname === "/santri" || pathname.startsWith("/santri/")) {
+    return (
+      <>
+        {children}
+        <AppModals />
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen">
       <Sidebar open={open} onClose={() => setOpen(false)} />

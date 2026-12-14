@@ -14,6 +14,7 @@ import {
   MonitorCheck,
   School,
   Settings,
+  UserCheck,
   Users,
 } from "lucide-react";
 
@@ -32,6 +33,7 @@ const iconMap = {
   MonitorCheck,
   School,
   Settings,
+  UserCheck,
   Users,
 };
 

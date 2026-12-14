@@ -10,6 +10,11 @@ export const navSections: NavSection[] = [
         href: "/dashboard",
         icon: "LayoutDashboard",
       },
+      {
+        label: "Dashboard Santri",
+        href: "/santri",
+        icon: "UserCheck",
+      },
     ],
   },
   {
