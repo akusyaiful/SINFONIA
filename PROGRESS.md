@@ -90,3 +90,11 @@ Belum terlihat frame khusus pengaturan periode. Halaman lokal mengikuti layout d
 - [x] Migrasi 20261228141735_admin_subject_management diterapkan. Nama unik setelah normalisasi spasi dan huruf besar/kecil. Tes SQL berjalan di dalam transaksi rollback. Data asli tetap 10 mapel dan 18 penugasan.
 - [x] 25 tes Node, lint, TypeScript dan build. Uji UI terisolasi pada 390 dan 1400 px dengan API simulasi. Uji handler dengan simulasi akses admin, tanpa sesi dan nonadmin.
 - [ ] Uji akses dengan sesi asli di deployment. Berikutnya kelola penugasan guru per kelas, mata pelajaran dan semester.
+
+## Penugasan Guru — 28 Desember 2026
+
+- [x] Manajemen Akademik → Penugasan Guru (/admin/akademik/penugasan-guru) menyediakan pencarian guru, kelas atau mapel, filter tahun dan semester, statistik sesuai filter, detail, tambah, edit dan hapus.
+- [x] GET /api/penugasan-guru mengembalikan items, years, semesters, classes, subjects dan teachers. POST dan PATCH /api/penugasan-guru/[id] menerima teacher_id, class_id, subject_id, semester_id. POST menggunakan URL koleksi tanpa ID. DELETE menggunakan URL dengan ID. Seluruh operasi memerlukan admin.
+- [x] Migrasi 20261228142249_admin_teaching_assignments diterapkan. Kelas dan semester harus satu tahun ajaran, guru harus aktif. Kombinasi empat ID unik, beberapa guru berbeda boleh mengampu mapel yang sama. Penugasan yang terhubung jadwal, materi, tugas, kuis, nilai atau diskusi tidak dapat diedit atau dihapus lewat API ini.
+- [x] Pengujian transaksi tests/penugasan.sql dengan rollback menyisakan 18 penugasan asli. Uji browser terisolasi 390 dan 1400 px dengan respons simulasi, uji handler termasuk 401/403, 30 tes Node, lint, TypeScript dan build lulus.
+- [ ] Uji lintas modul dengan sesi asli sebelum rilis. Tinjau peringatan keamanan Next.js dan log prerender halaman lama. Lanjutkan dashboard guru /teacher dengan daftar kelas sesuai penugasan login.
