@@ -155,9 +155,9 @@ export default function Sidebar({ role }: { role: Role }) {
                       {children.map((child) => {
                         const childActive =
                           pathname === child.href ||
-                          pathname.startsWith(
+                          (child.href !== href && pathname.startsWith(
                             `${child.href}/`
-                          );
+                          ));
 
                         return (
                           <li key={child.href}>

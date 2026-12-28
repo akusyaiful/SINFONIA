@@ -64,3 +64,12 @@ Belum terlihat frame khusus pengaturan periode. Halaman lokal mengikuti layout d
 5. [ ] Guru menerbitkan materi dan tugas. Siswa menerima notifikasi, mengunggah jawaban, dan melihat status kiriman.
 6. [ ] Guru memberi nilai dan presensi. Wali hanya dapat melihat anak yang terhubung. Uji dengan dua keluarga berbeda.
 7. [ ] Uji push pada perangkat demo, termasuk izin ditolak. Jalankan alur empat akun di deployment sebelum 3 Januari berakhir.
+
+## Manajemen Kelas — 28 Desember 2026
+
+- [x] Halaman /admin/akademik/kelas menyediakan pencarian nama kelas dan wali, filter periode dan tingkat, statistik berdasarkan hasil filter, pagination, detail, tambah, edit dan konfirmasi hapus.
+- [x] GET /api/kelas mengembalikan classes, years dan teachers untuk admin. Jumlah siswa dihitung dari penempatan aktif. Daftar pilihan wali hanya memuat guru aktif.
+- [x] POST /api/kelas dan PATCH /api/kelas/[id] menerima name, grade_level (1–6), academic_year_id dan homeroom_teacher_id (UUID atau null). Tahun kelas tidak dapat diubah. DELETE /api/kelas/[id] menghasilkan 409 bila terdapat riwayat siswa, penugasan, sesi presensi, rapor atau pengumuman.
+- [x] Migrasi 20261228140318_admin_class_management diterapkan di SINFONIA. Tes transaksi tests/classes.sql menggunakan data kelas sementara lalu rollback. Enam kelas asli tetap ada. Tes memerlukan tahun dan contoh penempatan siswa.
+- [x] 16 tes Node lulus, lint dan build lulus. Uji browser terisolasi dengan respons API simulasi pada 390 dan 1400 px mencakup CRUD serta penolakan penghapusan.
+- [ ] Uji halaman dengan sesi asli dan akun nonadmin. Lanjutkan pengelolaan anggota kelas, perpindahan siswa, mapel dan guru pengampu.
