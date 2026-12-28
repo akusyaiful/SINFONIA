@@ -77,6 +77,7 @@ const admin: MenuSection[] = [
         children: [
           { label: "Tahun Ajaran", href: "/admin/akademik" },
           { label: "Manajemen Kelas", href: "/admin/akademik/kelas" },
+          { label: "Mata Pelajaran", href: "/admin/akademik/mapel" },
         ],
         icon: GraduationCap,
       },

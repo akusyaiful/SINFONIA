@@ -1,0 +1,134 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { House, Search, BookOpen, CircleCheck, Clock, Plus, Eye, Pencil, Trash2, ChevronLeft, ChevronRight, FilterX } from "lucide-react";
+import { inputCls } from "@/components/ui/Field";
+import SubjectDialog, { type Selection } from "@/components/academic/SubjectDialog";
+import { filterSubjects, type Subject } from "@/lib/mapel/model";
+
+const card = "rounded-2xl border border-primary/10 bg-white shadow-sm";
+const icon = "rounded-lg p-2 text-neutral/70 hover:bg-primary/5 hover:text-primary disabled:opacity-30";
+const size = 6;
+
+export default function SubjectsPage() {
+  const router = useRouter();
+  const [data, setData] = useState<Subject[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [revision, setRevision] = useState(0);
+  const [notice, setNotice] = useState("");
+  const [status, setStatus] = useState("");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [dialog, setDialog] = useState<Selection | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    fetch("/api/mapel", { signal, cache: "no-store" }).then(async response => {
+      const result = await response.json();
+      if (signal.aborted) return;
+      if (response.ok && result.success) setData(result.data);
+      else setError(result.message || "Gagal memuat mata pelajaran.");
+    }).catch(() => {
+      if (!signal.aborted) setError("Gagal menghubungi server.");
+    }).finally(() => { if (!signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [revision]);
+
+  function reset() {
+    setQuery("");
+    setStatus("");
+    setPage(1);
+  }
+  function reload() {
+    setError("");
+    setLoading(true);
+    setRevision(n => n + 1);
+  }
+
+  const rows = filterSubjects(data, query, status);
+  const offset = (page - 1) * size;
+  const assigned = data.filter(row => row.assignments > 0).length;
+  const stats = [
+    { title: "Total mata pelajaran", value: data.length, icon: BookOpen },
+    { title: "Sudah ditugaskan", value: assigned, icon: CircleCheck },
+    { title: "Belum ditugaskan", value: data.length - assigned, icon: Clock },
+  ];
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-neutral/70">
+        <Link href="/admin" className="inline-flex items-center gap-1.5"><House size={14}/>Beranda</Link> /
+        <Link href="/admin/akademik">Manajemen Akademik</Link> /
+        <span className="font-semibold text-primary">Mata Pelajaran</span>
+      </nav>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div><h1 className="font-heading text-3xl font-extrabold">Manajemen Mata Pelajaran</h1>
+          <p className="mt-2 text-neutral/80">Kelola mata pelajaran MI Nashrul Fajar dan lihat penugasan di semua tahun ajaran.</p></div>
+        <button disabled={loading || !!error} onClick={() => setDialog({ mode: "create" })}
+          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white hover:bg-primary-dark disabled:opacity-50">
+          <Plus size={17}/> Tambah Mata Pelajaran
+        </button>
+      </header>
+      {notice && <p role="status" className="rounded-xl bg-emerald-50 p-4 text-sm text-sin-green">{notice}</p>}
+      <section className="grid gap-4 lg:grid-cols-3">
+        {stats.map(({ title, value, icon: Icon }) => <article key={title} className={card + " flex items-center gap-4 p-4"}>
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-tertiary/15 text-primary"><Icon size={20}/></span>
+          <div><p className="text-xs font-bold uppercase tracking-wide text-neutral/60">{title}</p>
+            <p className="font-heading text-lg font-extrabold">{loading || error ? "—" : value}</p></div>
+        </article>)}
+      </section>
+      <section className={card + " grid gap-3 p-5 md:grid-cols-[1fr_210px_auto]"}>
+        <div className="relative"><Search size={17} className="absolute left-3 top-3 text-neutral/50"/>
+          <input type="search" aria-label="Cari mata pelajaran" placeholder="Cari nama atau deskripsi..." className={inputCls + " pl-10"}
+            value={query} onChange={e => { setQuery(e.target.value); setPage(1); }}/></div>
+        <select aria-label="Filter penugasan" value={status} className={inputCls} onChange={e => { setStatus(e.target.value); setPage(1); }}>
+          <option value="">Semua Penugasan</option>
+          <option value="assigned">Sudah ditugaskan</option>
+          <option value="unassigned">Belum ditugaskan</option>
+        </select>
+        <button onClick={reset} className="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/15 px-4 py-2 text-sm font-semibold"><FilterX size={16}/>Reset</button>
+      </section>
+      <section className={card + " overflow-hidden"}>
+        <h2 className="border-b border-primary/10 px-5 py-4 font-heading text-lg font-bold">Daftar Mata Pelajaran</h2>
+        {loading ? <p role="status" className="p-6 text-center">Memuat mata pelajaran…</p>
+          : error ? <div role="alert" className="p-6 text-center text-red-700">{error} <button onClick={reload} className="text-primary underline">Coba lagi</button></div>
+          : !rows.length ? <p className="p-6 text-center">{data.length ? "Tidak ada mata pelajaran yang sesuai dengan pencarian atau filter." : "Belum ada mata pelajaran."}</p>
+          : <>
+            <div className="hidden grid-cols-[2fr_1fr_1fr_110px] gap-3 bg-surface px-5 py-3 text-xs font-bold uppercase text-neutral/70 lg:grid">
+              <span>Mata pelajaran</span><span>Guru pengampu</span><span>Penugasan</span><span className="text-right">Aksi</span>
+            </div>
+            <ul className="divide-y divide-primary/10">
+              {rows.slice(offset, offset + size).map(row => <li key={row.id} className="grid items-center gap-3 px-5 py-4 text-sm wrap-anywhere hover:bg-surface/50 lg:grid-cols-[2fr_1fr_1fr_110px]">
+                <div className="min-w-0">
+                  <button onClick={() => setDialog({ mode: "detail", row })} className="text-left font-heading text-base font-bold text-primary hover:underline">{row.name}</button>
+                  <p className="mt-1 line-clamp-2 text-xs text-neutral/70">{row.description || "Belum ada deskripsi"}</p>
+                </div>
+                <span>{row.teachers} guru · {row.classes} kelas</span>
+                <span className={"w-fit rounded-full px-3 py-1 text-xs font-bold " + (row.assignments ? "bg-secondary/15 text-sin-green" : "bg-slate-100 text-neutral/70")}>
+                  {row.assignments ? row.assignments + " penugasan" : "Belum ditugaskan"}
+                </span>
+                <div className="flex lg:justify-end">
+                  {([["detail","Detail",Eye],["edit","Edit",Pencil],["delete","Hapus",Trash2]] as const).map(([mode,title,Icon]) =>
+                    <button key={mode} aria-label={title + " " + row.name} title={title} className={icon + (mode === "delete" ? " hover:text-red-700" : "")}
+                      onClick={() => setDialog({ mode, row })}><Icon size={17}/></button>)}
+                </div>
+              </li>)}
+            </ul>
+            <footer className="flex items-center justify-between border-t border-primary/10 px-5 py-3 text-sm">
+              <span>{offset + 1}–{Math.min(offset + size, rows.length)} dari {rows.length} mapel</span>
+              <div className="flex items-center gap-2">
+                <button aria-label="Sebelumnya" className={icon} disabled={page === 1} onClick={() => setPage(page - 1)}><ChevronLeft size={17}/></button>
+                {page} / {Math.ceil(rows.length / size)}
+                <button aria-label="Berikutnya" className={icon} disabled={offset + size >= rows.length} onClick={() => setPage(page + 1)}><ChevronRight size={17}/></button>
+              </div>
+            </footer>
+          </>}
+      </section>
+      {dialog && <SubjectDialog selection={dialog} close={() => setDialog(null)}
+        saved={message => { setDialog(null); setNotice(message); reset(); reload(); router.refresh(); }}/>}
+    </div>
+  );
+}

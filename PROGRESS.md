@@ -82,3 +82,11 @@ Belum terlihat frame khusus pengaturan periode. Halaman lokal mengikuti layout d
 - [x] Migrasi 20261228140945_admin_class_memberships diterapkan. Modul siswa dan anggota kelas memakai admin_place_student dalam satu transaksi per penempatan. Hak akses RPC dibatasi ke service_role melalui route admin. Semua 15 penempatan aktif tetap ada setelah tests/members.sql di-rollback.
 - [x] 20 tes Node, lint, TypeScript, build dan uji browser 390/1400 px dengan respons simulasi. Pengujian SQL mencakup kembali ke kelas semula, penempatan ganda dan lintas tahun.
 - [ ] Uji sesi admin dan nonadmin asli. Siapkan siswa baru tanpa kelas untuk demo penempatan. Lanjut ke manajemen mata pelajaran.
+
+## Mata Pelajaran — 28 Desember 2026
+
+- [x] Manajemen Akademik → Mata Pelajaran (/admin/akademik/mapel) menyediakan daftar, pencarian nama/deskripsi, filter penugasan, pagination, detail, tambah, edit dan konfirmasi hapus.
+- [x] GET /api/mapel menampilkan jumlah guru, kelas, penugasan dan sesi presensi untuk semua tahun ajaran. POST menerima name (1–100 karakter) dan description opsional (maksimal 1.000 karakter). PATCH /api/mapel/[id] menerima sebagian kolom. DELETE menolak mapel yang dipakai penugasan atau presensi dengan HTTP 409.
+- [x] Migrasi 20261228141735_admin_subject_management diterapkan. Nama unik setelah normalisasi spasi dan huruf besar/kecil. Tes SQL berjalan di dalam transaksi rollback. Data asli tetap 10 mapel dan 18 penugasan.
+- [x] 25 tes Node, lint, TypeScript dan build. Uji UI terisolasi pada 390 dan 1400 px dengan API simulasi. Uji handler dengan simulasi akses admin, tanpa sesi dan nonadmin.
+- [ ] Uji akses dengan sesi asli di deployment. Berikutnya kelola penugasan guru per kelas, mata pelajaran dan semester.
