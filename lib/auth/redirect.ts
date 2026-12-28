@@ -7,7 +7,7 @@ export const ROLE_HOME_PATHS = {
   principal: "/principal",
   teacher: "/teacher",
   student: "/student",
-  parent: "/parent",
+  parent: "/wali",
 } as const;
 
 export type RedirectRole = keyof typeof ROLE_HOME_PATHS;

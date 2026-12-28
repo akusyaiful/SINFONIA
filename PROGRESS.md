@@ -1,0 +1,66 @@
+# SINfonia — persiapan demo 4 Januari 2027
+
+Audit 28 Desember 2026 terhadap [main 46ba727](https://github.com/akusyaiful/SINFONIA/tree/46ba7270c384736e14677310c6c5cfe90f8c98b9). Status berdasarkan inspeksi kode. Perubahan lokal berada di feat/academic-foundation.
+
+## Temuan
+
+| Area | Bukti di main | Tindak lanjut |
+| --- | --- | --- |
+| Sesi | Login, logout, profil, avatar dan ganti kata sandi di app/api/auth | Uji login empat role dan wajib ganti sandi |
+| Admin | /admin memuat statistik, halaman siswa terhubung ke /api/siswa | Uji tambah, edit, status, relasi dan pemindahan siswa |
+| Guru dan wali | /api/guru dan /api/wali termasuk relasi anak tersedia, menu admin keduanya dinonaktifkan | Buat halaman manajemen pengguna dan uji CRUD |
+| Guru | Redirect menuju /teacher tanpa halaman tujuan | Prioritas demo. Buat dashboard yang hanya memuat kelas pengampu |
+| Wali | /wali memakai lib/dummy-wali, login mengarah ke /parent | Redirect diperbaiki lokal. Ganti data contoh dengan anak terhubung |
+| Siswa | /student membaca profil dan kelas di lib/student/dashboard.ts | Hubungkan materi, tugas, nilai dan presensi |
+| Akademik | lib/academic/current.ts membaca periode, lib/siswa/service.ts menangani penempatan siswa | Lanjutkan modul yang ada dan pertahankan riwayat |
+
+## Perubahan lokal
+
+- [x] Sesuaikan tujuan login dan cakupan pemeriksaan proxy untuk wali dengan /wali.
+- [x] /admin/akademik mengikuti pola Data Siswa. Pencarian, filter, pagination enam baris, detail, tambah, edit, aktivasi dan hapus menggunakan dialog.
+- [x] GET /api/tahun-ajaran mengembalikan tahun terbaru dahulu dengan semesters dan is_current menurut tanggal Jakarta.
+- [x] POST /api/tahun-ajaran membuat tahun nonaktif beserta dua semester. PATCH /api/tahun-ajaran/[id] mengganti semua tanggal atau menerima {"action":"activate"} secara terpisah. DELETE pada URL yang sama menolak tahun aktif dan yang terhubung data lain.
+- [x] Form mengirim name (misalnya 2026/2027), start_date, end_date, ganjil_start, ganjil_end, genap_start dan genap_end. Semua tanggal berformat YYYY-MM-DD. Mutasi sukses mengembalikan success dan data.id. Konflik menghasilkan 409 dan validasi tanggal menghasilkan 422.
+- [x] Node 24 menjalankan 11 tes lewat `node --test tests/*.mjs`. Lint, TypeScript dan build lulus. Uji browser terisolasi dengan API simulasi pada lebar 390 dan 1400 px. Pemeriksaan handler simulasi meliputi akses admin, 401, 403 dan konflik.
+- [ ] Uji sesi admin dan pengguna lain pada deployment. Periksa topbar setelah aktivasi. Tinjau peringatan keamanan Next.js 16.4.1 serta log prerender pada dashboard, auth/me dan supabase-check sebelum rilis.
+
+## Supabase
+
+Migrasi 20261228133707_manage_academic_year diterapkan di SINFONIA. Fungsi public.manage_academic_year hanya diberikan kepada service_role di antara role API. Route memeriksa admin terlebih dahulu. Indeks unik parsial membatasi tahun aktif hingga satu. Penyimpanan semester mempertahankan ID. Uji SQL dalam transaksi rollback lulus, data tetap satu tahun dan dua semester. Jangan jalankan ulang migrasi pada proyek yang sudah menerimanya.
+
+RLS aktif tanpa policy pada academic_years, semesters, classes, class_students, subjects dan teaching_assignments. Akses modul admin ini melalui server. Cakupan akses guru, siswa dan wali masih perlu diuji per fitur.
+
+Relasi yang digunakan kode dan scripts/seed-demo.mjs.
+
+| Tabel | Kolom penghubung |
+| --- | --- |
+| semesters | academic_year_id |
+| classes | academic_year_id, homeroom_teacher_id |
+| class_students | class_id, student_id |
+| teaching_assignments | class_id, subject_id, teacher_id, semester_id |
+| parent_student | parent_id, student_id |
+
+## Referensi desain
+
+[Halaman Figma](https://www.figma.com/design/Lq7LXIod5bOtHDen0VlgB2/SINFONIA?node-id=0-1) memuat 27 frame tingkat atas termasuk dua versi 404. Inventaris berdasarkan metadata.
+
+| Area | ID frame |
+| --- | --- |
+| Komponen dan interaksi | 1:330, 1:9344 |
+| Publik, login, pemulihan dan error | 1:1540, 1:2, 1:205, 1:1420, 1:1238, 1:4386, 1:4504, 124:2 |
+| Admin dan siswa | 1:2132, 1:3742, 1:2631, 1:3219 |
+| Guru, kelas dan anggota | 1:4701, 1:5973, 1:5296 |
+| Siswa, tugas dan seluler | 1:6383, 1:6887, 1:7415, 1:8634, 1:8446, 1:10735 |
+| Wali, tugas dan presensi | 1:7839, 1:8943, 1:10186, 1:9909 |
+
+Belum terlihat frame khusus pengaturan periode. Halaman lokal mengikuti layout dan token admin.
+
+## Urutan pengerjaan
+
+1. [ ] Uji GET dengan admin, tanpa sesi dan role lain. Pastikan daftar konsisten dengan topbar.
+2. [x] Lengkapi tambah, edit, aktivasi dan penghapusan periode yang belum dipakai. Uji satu tahun aktif, semester tidak tumpang tindih dan aktivasi atomik.
+3. [ ] Kelola kelas, wali kelas, anggota, mapel dan guru pengampu. Uji perpindahan siswa tanpa kehilangan riwayat.
+4. [ ] Sediakan /teacher dan kelas saya. Uji guru lain tidak dapat mengakses kelas tersebut.
+5. [ ] Guru menerbitkan materi dan tugas. Siswa menerima notifikasi, mengunggah jawaban, dan melihat status kiriman.
+6. [ ] Guru memberi nilai dan presensi. Wali hanya dapat melihat anak yang terhubung. Uji dengan dua keluarga berbeda.
+7. [ ] Uji push pada perangkat demo, termasuk izin ditolak. Jalankan alur empat akun di deployment sebelum 3 Januari berakhir.

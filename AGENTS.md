@@ -85,3 +85,14 @@ Rules:
 - Do not commit or push without explicit permission.
 - Report which skills were used.
 - Verify changes before declaring completion.
+
+## Panduan kontribusi SINfonia
+
+- Baca PROGRESS.md dan periksa kode pada branch aktif. Bedakan data contoh, implementasi lokal, dan hasil pengujian pada Supabase.
+- Gunakan Next.js App Router, TypeScript strict, token app/globals.css serta komponen layout dan form yang tersedia. Gunakan bahasa Indonesia untuk pesan pengguna.
+- Periksa pemetaan lib/auth/redirect.ts, proxy.ts dan keberadaan halaman saat menambah role atau menu. Proxy mengecualikan API. Lindungi setiap operasi server dengan requireRole dan verifikasi akses terhadap data yang diminta.
+- Gunakan client sesi jika memungkinkan. Batasi createAdminClient pada server setelah otorisasi. Jangan mencatat kredensial, token, atau data pribadi siswa dalam log, fixture, dan dokumentasi.
+- Ikuti format lib/http/errors.ts dan pola route guru. Dokumentasikan perubahan kontrak sebelum integrasi antarmodul. Gunakan zona Asia/Jakarta untuk periode sekolah.
+- Periksa skema, relasi, constraint dan RLS sebelum mengubah data. Pertahankan riwayat kelas dan nilai. Jangan menjalankan seed demo di database bersama tanpa memastikan target yang dituju.
+- Pisahkan pekerjaan per modul. Koordinasikan perubahan menu, autentikasi, tipe bersama dan migrasi. Catat jalur halaman, API, tes yang dijalankan, dan kendala di PROGRESS.md.
+- Jalankan tes terkait, npm run lint dan npm run build saat dependensi tersedia. Uji akun yang diizinkan dan ditolak, kondisi kosong, kegagalan API, serta tampilan ponsel.

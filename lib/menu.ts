@@ -75,7 +75,6 @@ const admin: MenuSection[] = [
         label: "Manajemen Akademik",
         href: "/admin/akademik",
         icon: GraduationCap,
-        disabled: true,
       },
       {
         label: "Operasional Pembelajaran",
