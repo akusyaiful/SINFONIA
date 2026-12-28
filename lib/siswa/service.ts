@@ -1,3 +1,4 @@
+import { placeStudent } from "@/lib/kelas/placement";
 import { randomInt } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { HttpError } from "./errors";
@@ -283,75 +284,10 @@ export async function getStudent(id: string): Promise<Student> {
 /* -------------------------------------------------------------------------- */
 
 async function assignClass(admin: AdminClient, studentId: string, input: EnrollmentInput) {
-  const { data: cls, error: clsError } = await admin
-    .from("classes")
-    .select("id, academic_year_id")
-    .eq("id", input.class_id)
-    .maybeSingle();
-  if (clsError) throw dbError(clsError, "assignClass:class");
-  if (!cls) {
-    throw new HttpError(422, "Kelas tidak ditemukan.", { class_id: "Kelas tidak ditemukan." });
-  }
-
-  if (input.student_number) {
-    const { data: dup, error: dupError } = await admin
-      .from("class_students")
-      .select("id")
-      .eq("class_id", input.class_id)
-      .eq("student_number", input.student_number)
-      .neq("student_id", studentId)
-      .limit(1);
-    if (dupError) throw dbError(dupError, "assignClass:dup");
-    if (dup && dup.length > 0) {
-      throw new HttpError(409, "Nomor induk sudah dipakai siswa lain di kelas ini.", {
-        student_number: "Nomor induk sudah dipakai siswa lain di kelas ini.",
-      });
-    }
-  }
-
-  const patch: Record<string, unknown> = {};
-  if (input.student_number !== undefined) patch.student_number = input.student_number;
-  if (input.enrolled_at !== undefined) patch.enrolled_at = input.enrolled_at;
-  if (input.class_status !== undefined) patch.status = input.class_status;
-
-  const { data: existing, error: existingError } = await admin
-    .from("class_students")
-    .select("id, status")
-    .eq("class_id", input.class_id)
-    .eq("student_id", studentId)
-    .maybeSingle();
-  if (existingError) throw dbError(existingError, "assignClass:existing");
-
-  if (existing) {
-    if (Object.keys(patch).length > 0) {
-      const { error } = await admin.from("class_students").update(patch).eq("id", existing.id);
-      if (error) throw dbError(error, "assignClass:update");
-    }
-  } else {
-    const { error } = await admin
-      .from("class_students")
-      .insert({ class_id: input.class_id, student_id: studentId, ...patch });
-    if (error) throw dbError(error, "assignClass:insert");
-  }
-
-  // Pindah kelas: penempatan aktif lain pada tahun ajaran yang sama ditandai 'transferred'.
-  const finalStatus = (patch.status as string | undefined) ?? existing?.status ?? "active";
-  if (finalStatus === "active") {
-    const { data: others, error: othersError } = await admin
-      .from("class_students")
-      .select("id, classes!inner(academic_year_id)")
-      .eq("student_id", studentId)
-      .eq("status", "active")
-      .neq("class_id", input.class_id)
-      .eq("classes.academic_year_id", cls.academic_year_id);
-    if (othersError) throw dbError(othersError, "assignClass:others");
-
-    const ids = (others ?? []).map((o: { id: string }) => o.id);
-    if (ids.length > 0) {
-      const { error } = await admin.from("class_students").update({ status: "transferred" }).in("id", ids);
-      if (error) throw dbError(error, "assignClass:transfer");
-    }
-  }
+  const { class_id, ...fields } = input;
+  await placeStudent(admin, {
+    p_student: studentId, p_class: class_id, p_input: { ...fields, operation: "profile" },
+  });
 }
 
 /** Menyamakan daftar orang tua siswa dengan `parents` (tambah yang baru, hapus yang tidak ada). */

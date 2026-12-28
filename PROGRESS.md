@@ -73,3 +73,12 @@ Belum terlihat frame khusus pengaturan periode. Halaman lokal mengikuti layout d
 - [x] Migrasi 20261228140318_admin_class_management diterapkan di SINFONIA. Tes transaksi tests/classes.sql menggunakan data kelas sementara lalu rollback. Enam kelas asli tetap ada. Tes memerlukan tahun dan contoh penempatan siswa.
 - [x] 16 tes Node lulus, lint dan build lulus. Uji browser terisolasi dengan respons API simulasi pada 390 dan 1400 px mencakup CRUD serta penolakan penghapusan.
 - [ ] Uji halaman dengan sesi asli dan akun nonadmin. Lanjutkan pengelolaan anggota kelas, perpindahan siswa, mapel dan guru pengampu.
+
+## Anggota Kelas — 28 Desember 2026
+
+- [x] Buka Manajemen Kelas → Kelola anggota. Daftar pada /admin/akademik/kelas/[id]/anggota menyediakan pencarian nama atau nomor induk, filter status, tambah siswa, pindah kelas dan riwayat.
+- [x] GET /api/kelas/[id]/anggota menampilkan anggota, siswa aktif tanpa kelas pada periode itu dan tujuan lain pada tahun yang sama. POST menerima student_id, student_number opsional, dan target_id khusus perpindahan. ID URL adalah kelas asal untuk pindah atau kelas tujuan untuk penempatan baru.
+- [x] GET /api/siswa/[id]/riwayat-kelas menampilkan status terakhir per kelas serta status lama yang dicatat sejak migrasi. Perubahan sebelum migrasi tidak direkonstruksi.
+- [x] Migrasi 20261228140945_admin_class_memberships diterapkan. Modul siswa dan anggota kelas memakai admin_place_student dalam satu transaksi per penempatan. Hak akses RPC dibatasi ke service_role melalui route admin. Semua 15 penempatan aktif tetap ada setelah tests/members.sql di-rollback.
+- [x] 20 tes Node, lint, TypeScript, build dan uji browser 390/1400 px dengan respons simulasi. Pengujian SQL mencakup kembali ke kelas semula, penempatan ganda dan lintas tahun.
+- [ ] Uji sesi admin dan nonadmin asli. Siapkan siswa baru tanpa kelas untuk demo penempatan. Lanjut ke manajemen mata pelajaran.

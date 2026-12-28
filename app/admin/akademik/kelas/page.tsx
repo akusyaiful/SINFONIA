@@ -113,7 +113,11 @@ export default function ClassesPage() {
                   <p className="text-xs text-neutral/70">Tingkat {row.grade_level}</p></div>
                 <span>{data.years.find(y => y.id === row.academic_year_id)?.name}</span>
                 <span><span className="lg:hidden">Wali kelas · </span>{row.teacher_name ?? <span className="text-amber-800">Belum ditentukan</span>}</span>
-                <span className="w-fit rounded-full bg-secondary/15 px-3 py-1 text-xs font-bold text-sin-green">{row.students} siswa</span>
+                <Link href={`/admin/akademik/kelas/${row.id}/anggota`} aria-label={"Kelola anggota " + row.name}
+                  className="w-fit text-xs font-bold text-primary hover:underline">
+                  <span className="mb-1 block w-fit rounded-full bg-secondary/15 px-3 py-1 text-sin-green">{row.students} siswa</span>
+                  Kelola anggota
+                </Link>
                 <div className="flex lg:justify-end">
                   {([["detail","Detail",Eye],["edit","Edit",Pencil],["delete","Hapus",Trash2]] as const).map(([mode,title,Icon]) =>
                     <button key={mode} aria-label={title + " " + row.name} title={title} className={icon + (mode === "delete" ? " hover:text-red-700" : "")}
