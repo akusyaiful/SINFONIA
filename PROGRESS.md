@@ -141,3 +141,10 @@ Belum terlihat frame khusus pengaturan periode. Halaman lokal mengikuti layout d
 - [x] Migrasi 20270102084741_parent_dashboard diterapkan. Pengujian transaksi tests/wali.sql dengan rollback memeriksa dua keluarga, anak kedua, relasi dicabut, akun tanpa anak, status tugas dan privasi jawaban. 48 tes Node termasuk handler wali, lint, TypeScript dan build lulus.
 - [ ] Uji kembali dengan sesi login asli dua keluarga. Periksa kesiapan akun anak dan penggantian sandi awal. Untuk demo data semester lalu, pilih Ganjil dan bulan terkait.
 - [x] Simulasi browser dengan API tiruan pada 390 dan 1400 px meliputi pergantian anak dan semester, akun kosong, nilai nol serta kegagalan dan pemuatan ulang.
+
+## Integrasi admin, guru, siswa dan wali — 2 Januari 2027
+
+- [x] tests/learning-flow.sql mereproduksi penghapusan penugasan setelah presensi. Migrasi 20270102120552_protect_teaching_attendance diterapkan. Admin tidak dapat mengubah atau menghapus penugasan dengan presensi guru, mapel, kelas dan rentang semester terkait.
+- [x] Pengujian transaksi Supabase lulus setelah migrasi, termasuk penugasan baru, presensi, materi, kiriman, nilai dan pantauan wali. Rollback menyisakan 18 penugasan serta nol sesi, tugas dan kiriman. tests/penugasan.sql juga lulus.
+- [x] tests/role-flow.mjs menguji 17 operasi API dengan handler dan requireRole asli serta klien Supabase simulasi. Termasuk salah peran, akun nonaktif, wajib ganti sandi dan tanpa sesi. 66 tes Node, lint dan build lulus setelah pengulangan build.
+- [ ] Uji browser dengan sesi autentikasi nyata masih perlu konfigurasi Supabase di lingkungan aplikasi. Akun siswa siap 2 dari 15. Genap belum memiliki penugasan tetap. Tinjau peringatan keamanan Next.js sebelum rilis.
