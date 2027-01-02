@@ -98,3 +98,13 @@ Belum terlihat frame khusus pengaturan periode. Halaman lokal mengikuti layout d
 - [x] Migrasi 20261228142249_admin_teaching_assignments diterapkan. Kelas dan semester harus satu tahun ajaran, guru harus aktif. Kombinasi empat ID unik, beberapa guru berbeda boleh mengampu mapel yang sama. Penugasan yang terhubung jadwal, materi, tugas, kuis, nilai atau diskusi tidak dapat diedit atau dihapus lewat API ini.
 - [x] Pengujian transaksi tests/penugasan.sql dengan rollback menyisakan 18 penugasan asli. Uji browser terisolasi 390 dan 1400 px dengan respons simulasi, uji handler termasuk 401/403, 30 tes Node, lint, TypeScript dan build lulus.
 - [ ] Uji lintas modul dengan sesi asli sebelum rilis. Tinjau peringatan keamanan Next.js dan log prerender halaman lama. Lanjutkan dashboard guru /teacher dengan daftar kelas sesuai penugasan login.
+
+## Ruang Guru dan materi teks — 2 Januari 2027
+
+- [x] /teacher, /teacher/kelas, /teacher/kelas/[id], /teacher/jadwal, /teacher/materi dan /student/materi. Acuan Figma 1:4701, 1:5973 dan 1:5296. Ringkasan hanya menampilkan data yang tersedia dari penugasan guru tersebut.
+- [x] GET /api/teacher/dashboard menerima semester dan class opsional. Semester berjalan menggunakan Asia/Jakarta. Pilihan semester dibatasi ke tahun ajaran aktif. Daftar siswa dan isi materi hanya dimuat untuk detail kelas yang diampu. Halaman jadwal menggunakan hari ISO (Senin 1 sampai Minggu 7).
+- [x] POST /api/teacher/materi menerima assignment, title, content, publish dan id opsional untuk edit. Guru hanya dapat mengubah materi buatannya pada penugasan sendiri. Draf, penerbitan dan penarikan publikasi berlaku untuk materi teks. Lampiran belum didukung.
+- [x] GET /api/student/materi hanya menampilkan materi terbit untuk penempatan aktif siswa pada tahun ajaran aktif. Semua ID pengguna berasal dari sesi. Migrasi 20270102044425_teacher_workspace_and_materials sudah diterapkan.
+- [x] Tes transaksi dengan rollback memeriksa akses guru lain, semester lain, draf, publikasi dan siswa pindah kelas. Uji browser terisolasi memakai respons simulasi pada 390 dan 1400 px. Tes handler simulasi mencakup 401, 403 dan pengabaian ID akun dari klien.
+- [ ] Uji alur guru dan siswa dengan sesi asli. Per 2 Januari semua 18 penugasan tercatat pada Ganjil 2026/2027. Genap belum memiliki penugasan. Untuk demo pilih Ganjil dari dashboard. Belum ada jadwal atau materi asli pada saat audit.
+- [ ] Berikutnya buat dan kumpulkan tugas. Tinjau peringatan keamanan Next.js sebelum deployment.

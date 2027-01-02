@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { LoaderCircle } from "lucide-react";
 
@@ -61,6 +62,7 @@ export default function StudentSidebar({
 }: {
   student: StudentDashboardProfile;
 }) {
+  const materials = usePathname() === "/student/materi";
   const [loggingOut, setLoggingOut] =
     useState(false);
 
@@ -171,8 +173,8 @@ export default function StudentSidebar({
           <li>
             <Link
               href="/student"
-              aria-current="page"
-              className="flex items-center gap-3 rounded-lg bg-primary px-4 py-2.5 font-ui text-xs font-medium text-white"
+              aria-current={!materials ? "page" : undefined}
+              className="flex items-center gap-3 rounded-lg px-4 py-2.5 font-ui text-xs font-medium aria-[current=page]:bg-primary aria-[current=page]:text-white"
             >
               <StudentIcon name="home" />
 
@@ -185,7 +187,12 @@ export default function StudentSidebar({
           </li>
 
           {menus.map((menu) => (
-            <li key={menu.label}>
+            menu.icon === "material" ? <li key={menu.label}>
+              <Link href="/student/materi" aria-current={materials ? "page" : undefined}
+                className="flex items-center gap-3 rounded-lg px-4 py-2.5 font-ui text-xs font-medium aria-[current=page]:bg-primary aria-[current=page]:text-white">
+                <StudentIcon name="material" />Materi &amp; Buku
+              </Link>
+            </li> : <li key={menu.label}>
               <button
                 type="button"
                 disabled

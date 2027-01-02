@@ -1,3 +1,4 @@
+import Link from "next/link";
 
 import type { ReactNode } from "react";
 
@@ -174,14 +175,11 @@ export default function StudentDashboard({
               Kumpulkan Tugas
             </button>
 
-            <button
-              type="button"
-              disabled
-              title="Modul materi sedang dikembangkan"
-              className="flex min-h-11 items-center justify-center rounded-lg border border-white/30 bg-white/20 px-5 py-2 font-ui text-sm font-semibold text-white disabled:cursor-not-allowed"
+            <Link href="/student/materi"
+              className="flex min-h-11 items-center justify-center rounded-lg border border-white/30 bg-white/20 px-5 py-2 font-ui text-sm font-semibold text-white"
             >
-              Buka Materi Hari Ini
-            </button>
+              Buka Materi
+            </Link>
           </div>
         </div>
       </section>
