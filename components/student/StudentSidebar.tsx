@@ -18,6 +18,7 @@ import type {
 const menus: {
   label: string;
   icon: StudentIconName;
+  href?: string;
 }[] = [
   {
     label: "Kelas & Pelajaran",
@@ -26,10 +27,12 @@ const menus: {
   {
     label: "Materi & Buku",
     icon: "material",
+    href: "/student/materi",
   },
   {
     label: "Tugas Saya",
     icon: "tasks",
+    href: "/student/tugas",
   },
   {
     label: "Kuis & Ujian",
@@ -42,6 +45,7 @@ const menus: {
   {
     label: "Presensi & Kehadiran",
     icon: "attendance",
+    href: "/student/presensi",
   },
   {
     label: "Nilai & Bintang Prestasi",
@@ -187,8 +191,8 @@ export default function StudentSidebar({
           </li>
 
           {menus.map((menu) => (
-            menu.icon === "material" || menu.icon === "tasks" ? <li key={menu.label}>
-              <Link href={menu.icon==="tasks"?"/student/tugas":"/student/materi"} aria-current={pathname===(menu.icon==="tasks"?"/student/tugas":"/student/materi") ? "page" : undefined}
+            menu.href ? <li key={menu.label}>
+              <Link href={menu.href} aria-current={pathname===menu.href ? "page" : undefined}
                 className="flex items-center gap-3 rounded-lg px-4 py-2.5 font-ui text-xs font-medium aria-[current=page]:bg-primary aria-[current=page]:text-white">
                 <StudentIcon name={menu.icon} />{menu.label}
               </Link>

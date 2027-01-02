@@ -1,3 +1,4 @@
+import { summary, type HistoryData } from "@/lib/attendance/model";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { pending, type Task } from "@/lib/teacher/tasks";
@@ -15,9 +16,13 @@ export default async function StudentPage() {
   const student = await getStudentDashboard();
 
   // getStudentDashboard has already verified the student role.
-  const { data } = await createAdminClient().rpc("learning_tasks", {
-    p_actor: student.id, p_teacher: false,
-  });
+  const db = createAdminClient();
+  const [{data}, attendance] = await Promise.all([
+    db.rpc("learning_tasks", {p_actor: student.id, p_teacher: false}),
+    db.rpc("student_attendance", {p_student: student.id}),
+  ]);
+  const history = attendance.data as HistoryData | null;
+  const monthly = history?.items.filter(item=>item.date.startsWith(history.month));
   const tasks = (data as Task[] | null)?.filter(pending) ?? null;
 
   const dayName = new Intl.DateTimeFormat("id-ID", {
@@ -29,6 +34,7 @@ export default async function StudentPage() {
     <StudentDashboard
       student={student}
       tasks={tasks}
+      attendance={monthly ? {...summary(monthly),total:monthly.length} : null}
       dayName={dayName}
     />
   );

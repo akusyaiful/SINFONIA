@@ -117,10 +117,12 @@ export default function StudentDashboard({
   student,
   dayName,
   tasks,
+  attendance,
 }: {
   student: StudentDashboardProfile;
   dayName: string;
   tasks: Task[] | null;
+  attendance: {rate:string;total:number} | null;
 }) {
   const displayName = student.fullName
     .trim()
@@ -207,11 +209,14 @@ export default function StudentDashboard({
               <p
                 className={`font-heading text-[32px] font-bold leading-10 ${stat.valueClass}`}
               >
-                {stat.icon==="stat-task" ? tasks?.length ?? "—" : "—"}
+                {stat.icon==="stat-attendance" ? attendance?.rate ?? "—" :
+                  stat.icon==="stat-task" ? tasks?.length ?? "—" : "—"}
               </p>
 
               <span className="inline-flex rounded-full bg-[#f0f3ff] px-2.5 py-1 font-ui text-[10px] font-medium text-ink-muted">
-                {stat.icon==="stat-task" && tasks ? "Belum melewati tenggat" : "Data belum tersedia"}
+                {stat.icon==="stat-attendance" ? <Link href="/student/presensi" className="font-bold text-primary">
+                  {attendance ? attendance.total+" sesi · " : ""}Lihat riwayat
+                </Link> : stat.icon==="stat-task" && tasks ? "Belum melewati tenggat" : "Data belum tersedia"}
               </span>
             </div>
           </article>

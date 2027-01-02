@@ -115,3 +115,12 @@ Belum terlihat frame khusus pengaturan periode. Halaman lokal mengikuti layout d
 - [x] /student/tugas menampilkan tugas terbit untuk kelas aktif pada tahun ajaran aktif. Dashboard menghitung tugas terbuka tanpa kiriman final. Draf siswa bersifat pribadi. Pengiriman final mengunci jawaban. Tenggat WIB diperiksa di server.
 - [x] GET dan POST /api/teacher/tugas serta /api/student/tugas memakai identitas sesi. Migrasi 20270102050034_teacher_tasks_and_submissions sudah diterapkan. Pengujian tests/tasks.sql di-rollback. Lint, TypeScript, 40 tes Node dan build lulus. Uji handler simulasi mencakup 401 dan 403. Browser dengan API simulasi pada 390 dan 1400 px mencakup penerbitan, draf, pengiriman, nilai dan catatan.
 - [ ] Verifikasi lintas akun dengan sesi asli. Pilih Ganjil untuk demo atau siapkan penugasan Genap melalui admin. Lampiran dan rekap nilai lintas tugas belum tersedia. Tinjau peringatan keamanan Next.js sebelum rilis.
+
+## Presensi per mata pelajaran — 2 Januari 2027
+
+- GET /api/teacher/presensi menerima lesson (ID penugasan) dan date opsional. Hasil mencakup rentang tanggal WIB, daftar siswa aktif dan revision. POST menerima lesson, date, revision dan rows lengkap berisi id siswa, status dan notes. Konflik sesi mengembalikan 409.
+- GET /api/student/presensi menampilkan riwayat milik siswa dari sesi login. Persentase bulanan dihitung dari jumlah sesi hadir dibagi semua sesi tercatat.
+- [x] /teacher/presensi mengambil roster aktif yang sudah terdaftar pada tanggal pilihan, sampai hari ini WIB dalam semester terpilih. Status Hadir, Sakit, Izin dan Alpa. Satu sesi per kelas, mapel dan tanggal hanya dapat dikoreksi guru pencatat. Catatan bisa dilihat oleh siswa terkait di /student/presensi.
+- [x] Migrasi 20270102050748_lesson_attendance diterapkan. Tes transaksi tests/attendance.sql di-rollback tanpa meninggalkan data uji. Uji handler simulasi mencakup 401, 403, 409 dan 422. Semua 43 tes Node, lint, TypeScript dan build lulus setelah pengulangan build karena peringatan keamanan Next.js.
+- [ ] Uji dengan sesi login asli dan tinjau pembaruan keamanan sebelum rilis. Untuk data Ganjil pilih Desember 2026 pada riwayat siswa.
+- [x] Simulasi browser 390 dan 1400 px meliputi pengisian, koreksi, periode kosong, kegagalan API, coba lagi dan riwayat siswa.
