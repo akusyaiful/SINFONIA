@@ -1,3 +1,4 @@
+import { dateWIB, type Task } from "@/lib/teacher/tasks";
 import Link from "next/link";
 
 import type { ReactNode } from "react";
@@ -115,9 +116,11 @@ function EmptyState({
 export default function StudentDashboard({
   student,
   dayName,
+  tasks,
 }: {
   student: StudentDashboardProfile;
   dayName: string;
+  tasks: Task[] | null;
 }) {
   const displayName = student.fullName
     .trim()
@@ -165,15 +168,12 @@ export default function StudentDashboard({
 
           {/* Quick actions */}
           <div className="flex w-full flex-col gap-3 xl:max-w-[475px] xl:flex-1">
-            <button
-              type="button"
-              disabled
-              title="Modul tugas sedang dikembangkan"
+            <Link href="/student/tugas"
               className="flex h-10 items-center justify-center gap-2 rounded-lg bg-[#006b57] px-5 font-ui text-sm font-bold text-white disabled:cursor-not-allowed"
             >
               <StudentIcon name="submit-task" />
               Kumpulkan Tugas
-            </button>
+            </Link>
 
             <Link href="/student/materi"
               className="flex min-h-11 items-center justify-center rounded-lg border border-white/30 bg-white/20 px-5 py-2 font-ui text-sm font-semibold text-white"
@@ -207,11 +207,11 @@ export default function StudentDashboard({
               <p
                 className={`font-heading text-[32px] font-bold leading-10 ${stat.valueClass}`}
               >
-                —
+                {stat.icon==="stat-task" ? tasks?.length ?? "—" : "—"}
               </p>
 
               <span className="inline-flex rounded-full bg-[#f0f3ff] px-2.5 py-1 font-ui text-[10px] font-medium text-ink-muted">
-                Data belum tersedia
+                {stat.icon==="stat-task" && tasks ? "Belum melewati tenggat" : "Data belum tersedia"}
               </span>
             </div>
           </article>
@@ -225,24 +225,16 @@ export default function StudentDashboard({
           {/* Assignment section */}
           <DashboardSection
             title="Tugas & Aktivitas yang Harus Diselesaikan"
-            description="Kumpulkan tugas tepat waktu untuk mendapatkan bintang kehormatan kelas!"
+            description="Buka tugas untuk membaca petunjuk dan mengirim jawaban."
             icon="assignment"
-            action={
-              <button
-                type="button"
-                disabled
-                className="flex items-center gap-1.5 font-ui text-xs font-semibold text-[#17418f] opacity-60"
-              >
-                Lihat Semua
-                <StudentIcon name="chevron-right" />
-              </button>
-            }
+            action={<Link href="/student/tugas" className="flex items-center gap-1.5 text-xs font-semibold text-sin-blue">
+              Lihat Semua <StudentIcon name="chevron-right" />
+            </Link>}
           >
-            <EmptyState
-              icon="stat-task"
-              title="Tugas belum tersedia"
-              description="Informasi tugas akan ditampilkan setelah modul pembelajaran terintegrasi."
-            />
+            {!tasks ? <p>Tugas gagal dimuat.</p> : !tasks.length ? <p>Belum ada tugas yang perlu dikerjakan.</p> :
+              tasks.slice(0,3).map(t=><Link key={t.id} href={"/student/tugas?task="+t.id} className="block border-t border-line/50 py-3 text-sm wrap-anywhere">
+                <strong className="block text-primary">{t.title}</strong>{t.subject} · {dateWIB(t.due)}
+              </Link>)}
           </DashboardSection>
 
           {/* Daily schedule */}

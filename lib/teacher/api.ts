@@ -1,4 +1,5 @@
 import "server-only";
+import { parseTask } from "./tasks";
 import { connection, NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth/authorization";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -39,4 +40,33 @@ export async function learningRequest(request: Request, action: Action) {
   } catch (error) {
     return handleError(error,action);
   }
+}
+
+export async function taskRequest(request: Request, role: "teacher"|"student") {
+  await connection();
+  try {
+    const auth = await requireRole([role]);
+    if (!auth.authorized) return auth.response;
+    const teacher = role==="teacher";
+    const write = request.method==="POST";
+    const params:Record<string,unknown> = {p_actor:auth.user.id,p_teacher:teacher};
+    if (write) {
+      const input = parseTask(await readJsonObject(request),teacher,uuid);
+      if (!input) throw new HttpError(422,"Periksa kembali isian tugas.");
+      Object.assign(params,input);
+    } else if (teacher) {
+      const term = new URL(request.url).searchParams.get("semester");
+      if (!term || !uuid.test(term)) throw new HttpError(400,"Pilih semester yang valid.");
+      params.p_term=term;
+    }
+    const {data,error} = await createAdminClient().rpc(write?"manage_task":"learning_tasks",params);
+    if (error) {
+      if (error.code==="42501") throw new HttpError(403,"Akses ditolak.");
+      if (error.code==="P0002") throw new HttpError(404,"Tugas atau kelas tidak tersedia.");
+      if (error.code==="P0001") throw new HttpError(409,"Tenggat sudah lewat atau kiriman sudah dikunci. Muat ulang halaman.");
+      if (error.code==="22023") throw new HttpError(422,"Periksa batas nilai dan pastikan tenggat belum lewat.");
+      throw new HttpError(500,"Tugas gagal diproses.");
+    }
+    return NextResponse.json({success:true,data},{headers:NO_STORE});
+  } catch (error) { return handleError(error,"tasks"); }
 }

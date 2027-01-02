@@ -215,6 +215,7 @@ export function ClassDetail({data,saved}:{data:Workspace; saved:(message:string)
         </div>}
       </>}
       {tab==="Jadwal Kelas" && <LessonSchedule data={data} suffix={"?semester="+data.semester}/>}
+      {tab==="Tugas" && <Link className={primary} href={"/teacher/tugas?semester="+data.semester}>Kelola Tugas Semester Ini</Link>}
       {tab==="Tugas" && (!tasks.length ? <p className={empty}>Belum ada tugas terbit.</p> : tasks.map((t,i)=>
         <p key={i} className="mb-3 text-sm"><strong>{t.title}</strong> · {t.subject} · {t.pending} kiriman perlu dinilai</p>))}
       {tab==="Materi Pembelajaran" && (editor ?

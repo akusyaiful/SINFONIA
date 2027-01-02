@@ -107,4 +107,11 @@ Belum terlihat frame khusus pengaturan periode. Halaman lokal mengikuti layout d
 - [x] GET /api/student/materi hanya menampilkan materi terbit untuk penempatan aktif siswa pada tahun ajaran aktif. Semua ID pengguna berasal dari sesi. Migrasi 20270102044425_teacher_workspace_and_materials sudah diterapkan.
 - [x] Tes transaksi dengan rollback memeriksa akses guru lain, semester lain, draf, publikasi dan siswa pindah kelas. Uji browser terisolasi memakai respons simulasi pada 390 dan 1400 px. Tes handler simulasi mencakup 401, 403 dan pengabaian ID akun dari klien.
 - [ ] Uji alur guru dan siswa dengan sesi asli. Per 2 Januari semua 18 penugasan tercatat pada Ganjil 2026/2027. Genap belum memiliki penugasan. Untuk demo pilih Ganjil dari dashboard. Belum ada jadwal atau materi asli pada saat audit.
-- [ ] Berikutnya buat dan kumpulkan tugas. Tinjau peringatan keamanan Next.js sebelum deployment.
+- [ ] Tinjau peringatan keamanan Next.js sebelum deployment.
+
+## Tugas dan kiriman teks — 2 Januari 2027
+
+- [x] Guru dapat membuat draf, meninjau dan menerbitkan tugas di /teacher/tugas sesuai penugasan semester. Nilai maksimal 1–1000. Tugas dikunci setelah terbit. Guru dapat melihat jawaban yang sudah dikirim dan memberi nilai akhir beserta catatan satu kali.
+- [x] /student/tugas menampilkan tugas terbit untuk kelas aktif pada tahun ajaran aktif. Dashboard menghitung tugas terbuka tanpa kiriman final. Draf siswa bersifat pribadi. Pengiriman final mengunci jawaban. Tenggat WIB diperiksa di server.
+- [x] GET dan POST /api/teacher/tugas serta /api/student/tugas memakai identitas sesi. Migrasi 20270102050034_teacher_tasks_and_submissions sudah diterapkan. Pengujian tests/tasks.sql di-rollback. Lint, TypeScript, 40 tes Node dan build lulus. Uji handler simulasi mencakup 401 dan 403. Browser dengan API simulasi pada 390 dan 1400 px mencakup penerbitan, draf, pengiriman, nilai dan catatan.
+- [ ] Verifikasi lintas akun dengan sesi asli. Pilih Ganjil untuk demo atau siapkan penugasan Genap melalui admin. Lampiran dan rekap nilai lintas tugas belum tersedia. Tinjau peringatan keamanan Next.js sebelum rilis.

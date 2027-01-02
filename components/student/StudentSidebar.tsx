@@ -62,7 +62,7 @@ export default function StudentSidebar({
 }: {
   student: StudentDashboardProfile;
 }) {
-  const materials = usePathname() === "/student/materi";
+  const pathname = usePathname();
   const [loggingOut, setLoggingOut] =
     useState(false);
 
@@ -173,7 +173,7 @@ export default function StudentSidebar({
           <li>
             <Link
               href="/student"
-              aria-current={!materials ? "page" : undefined}
+              aria-current={pathname === "/student" ? "page" : undefined}
               className="flex items-center gap-3 rounded-lg px-4 py-2.5 font-ui text-xs font-medium aria-[current=page]:bg-primary aria-[current=page]:text-white"
             >
               <StudentIcon name="home" />
@@ -187,10 +187,10 @@ export default function StudentSidebar({
           </li>
 
           {menus.map((menu) => (
-            menu.icon === "material" ? <li key={menu.label}>
-              <Link href="/student/materi" aria-current={materials ? "page" : undefined}
+            menu.icon === "material" || menu.icon === "tasks" ? <li key={menu.label}>
+              <Link href={menu.icon==="tasks"?"/student/tugas":"/student/materi"} aria-current={pathname===(menu.icon==="tasks"?"/student/tugas":"/student/materi") ? "page" : undefined}
                 className="flex items-center gap-3 rounded-lg px-4 py-2.5 font-ui text-xs font-medium aria-[current=page]:bg-primary aria-[current=page]:text-white">
-                <StudentIcon name="material" />Materi &amp; Buku
+                <StudentIcon name={menu.icon} />{menu.label}
               </Link>
             </li> : <li key={menu.label}>
               <button
