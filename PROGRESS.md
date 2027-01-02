@@ -10,7 +10,7 @@ Audit 28 Desember 2026 terhadap [main 46ba727](https://github.com/akusyaiful/SIN
 | Admin | /admin memuat statistik, halaman siswa terhubung ke /api/siswa | Uji tambah, edit, status, relasi dan pemindahan siswa |
 | Guru dan wali | /api/guru dan /api/wali termasuk relasi anak tersedia, menu admin keduanya dinonaktifkan | Buat halaman manajemen pengguna dan uji CRUD |
 | Guru | Redirect menuju /teacher tanpa halaman tujuan | Prioritas demo. Buat dashboard yang hanya memuat kelas pengampu |
-| Wali | /wali memakai lib/dummy-wali, login mengarah ke /parent | Redirect diperbaiki lokal. Ganti data contoh dengan anak terhubung |
+| Wali | /wali memakai data anak terhubung | Uji sesi asli dua keluarga |
 | Siswa | /student membaca profil dan kelas di lib/student/dashboard.ts | Hubungkan materi, tugas, nilai dan presensi |
 | Akademik | lib/academic/current.ts membaca periode, lib/siswa/service.ts menangani penempatan siswa | Lanjutkan modul yang ada dan pertahankan riwayat |
 
@@ -133,3 +133,11 @@ Belum terlihat frame khusus pengaturan periode. Halaman lokal mengikuti layout d
 - [x] Migrasi 20270102051442_grade_recap diterapkan. Pengujian transaksi tests/grades.sql di-rollback. Tes handler simulasi mencakup 400, 401, 403, 404 dan identitas dari sesi. 46 tes Node, lint, TypeScript dan build lulus setelah pengulangan build terkait peringatan keamanan Next.js.
 - [ ] Verifikasi akun asli dan rumus pembobotan sekolah sebelum pemakaian sebagai rapor. Belum ada input nilai manual di halaman rekap.
 - [x] Simulasi browser 390 dan 1400 px meliputi pencarian, periode kosong, kegagalan API, coba lagi, pilihan semester, nilai nol dan rincian skor.
+
+## Portal wali — 2 Januari 2027
+
+- GET /api/wali/dashboard menerima student opsional. ID wali berasal dari sesi parent. Hanya anak terhubung dengan akun siswa aktif yang sudah menyelesaikan penggantian sandi awal. Hasil memuat guardian, children, selected, tasks, grades dan attendance. Jika tidak ada anak yang siap, selected bernilai null.
+- [x] /wali mengganti angka contoh dengan ringkasan tugas dan nilai per semester, presensi bulanan serta pergantian anak. Wali hanya membaca status tugas tanpa teks jawaban atau draf.
+- [x] Migrasi 20270102084741_parent_dashboard diterapkan. Pengujian transaksi tests/wali.sql dengan rollback memeriksa dua keluarga, anak kedua, relasi dicabut, akun tanpa anak, status tugas dan privasi jawaban. 48 tes Node termasuk handler wali, lint, TypeScript dan build lulus.
+- [ ] Uji kembali dengan sesi login asli dua keluarga. Periksa kesiapan akun anak dan penggantian sandi awal. Untuk demo data semester lalu, pilih Ganjil dan bulan terkait.
+- [x] Simulasi browser dengan API tiruan pada 390 dan 1400 px meliputi pergantian anak dan semester, akun kosong, nilai nol serta kegagalan dan pemuatan ulang.
