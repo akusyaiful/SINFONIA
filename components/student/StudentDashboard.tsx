@@ -36,7 +36,7 @@ const stats: {
     valueClass: "text-[#006b57]",
   },
   {
-    label: "Rata-rata Nilai",
+    label: "Rata-rata Nilai Semester Ini",
     icon: "stat-grade",
     iconClass: "bg-[#dee9ff]",
     valueClass: "text-[#17418f]",
@@ -118,10 +118,12 @@ export default function StudentDashboard({
   dayName,
   tasks,
   attendance,
+  grade,
 }: {
   student: StudentDashboardProfile;
   dayName: string;
   tasks: Task[] | null;
+  grade: string;
   attendance: {rate:string;total:number} | null;
 }) {
   const displayName = student.fullName
@@ -209,12 +211,14 @@ export default function StudentDashboard({
               <p
                 className={`font-heading text-[32px] font-bold leading-10 ${stat.valueClass}`}
               >
-                {stat.icon==="stat-attendance" ? attendance?.rate ?? "—" :
+                {stat.icon==="stat-grade" ? grade :
+                  stat.icon==="stat-attendance" ? attendance?.rate ?? "—" :
                   stat.icon==="stat-task" ? tasks?.length ?? "—" : "—"}
               </p>
 
               <span className="inline-flex rounded-full bg-[#f0f3ff] px-2.5 py-1 font-ui text-[10px] font-medium text-ink-muted">
-                {stat.icon==="stat-attendance" ? <Link href="/student/presensi" className="font-bold text-primary">
+                {stat.icon==="stat-grade" ? <Link href="/student/nilai" className="font-bold text-primary">Lihat nilai</Link> :
+                  stat.icon==="stat-attendance" ? <Link href="/student/presensi" className="font-bold text-primary">
                   {attendance ? attendance.total+" sesi · " : ""}Lihat riwayat
                 </Link> : stat.icon==="stat-task" && tasks ? "Belum melewati tenggat" : "Data belum tersedia"}
               </span>

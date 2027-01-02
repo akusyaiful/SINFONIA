@@ -114,7 +114,7 @@ Belum terlihat frame khusus pengaturan periode. Halaman lokal mengikuti layout d
 - [x] Guru dapat membuat draf, meninjau dan menerbitkan tugas di /teacher/tugas sesuai penugasan semester. Nilai maksimal 1–1000. Tugas dikunci setelah terbit. Guru dapat melihat jawaban yang sudah dikirim dan memberi nilai akhir beserta catatan satu kali.
 - [x] /student/tugas menampilkan tugas terbit untuk kelas aktif pada tahun ajaran aktif. Dashboard menghitung tugas terbuka tanpa kiriman final. Draf siswa bersifat pribadi. Pengiriman final mengunci jawaban. Tenggat WIB diperiksa di server.
 - [x] GET dan POST /api/teacher/tugas serta /api/student/tugas memakai identitas sesi. Migrasi 20270102050034_teacher_tasks_and_submissions sudah diterapkan. Pengujian tests/tasks.sql di-rollback. Lint, TypeScript, 40 tes Node dan build lulus. Uji handler simulasi mencakup 401 dan 403. Browser dengan API simulasi pada 390 dan 1400 px mencakup penerbitan, draf, pengiriman, nilai dan catatan.
-- [ ] Verifikasi lintas akun dengan sesi asli. Pilih Ganjil untuk demo atau siapkan penugasan Genap melalui admin. Lampiran dan rekap nilai lintas tugas belum tersedia. Tinjau peringatan keamanan Next.js sebelum rilis.
+- [ ] Verifikasi lintas akun dengan sesi asli. Pilih Ganjil untuk demo atau siapkan penugasan Genap melalui admin. Lampiran belum tersedia. Rekap nilai ditambahkan pada modul berikutnya. Tinjau peringatan keamanan Next.js sebelum rilis.
 
 ## Presensi per mata pelajaran — 2 Januari 2027
 
@@ -124,3 +124,12 @@ Belum terlihat frame khusus pengaturan periode. Halaman lokal mengikuti layout d
 - [x] Migrasi 20270102050748_lesson_attendance diterapkan. Tes transaksi tests/attendance.sql di-rollback tanpa meninggalkan data uji. Uji handler simulasi mencakup 401, 403, 409 dan 422. Semua 43 tes Node, lint, TypeScript dan build lulus setelah pengulangan build karena peringatan keamanan Next.js.
 - [ ] Uji dengan sesi login asli dan tinjau pembaruan keamanan sebelum rilis. Untuk data Ganjil pilih Desember 2026 pada riwayat siswa.
 - [x] Simulasi browser 390 dan 1400 px meliputi pengisian, koreksi, periode kosong, kegagalan API, coba lagi dan riwayat siswa.
+
+## Rekap nilai — 2 Januari 2027
+
+- GET /api/teacher/nilai?lesson=<id> menampilkan santri aktif pada satu penugasan guru. GET /api/student/nilai menampilkan nilai milik siswa menurut penugasan dan semester tahun ajaran aktif. Hasil berisi periods, current, groups dan items per grup.
+- Nilai tugas hanya dari kiriman graded untuk tugas terbit. Nilai selain tugas berasal dari grades dengan semester sesuai penugasan. Rata-rata sementara memakai bobot sama per penilaian pada skala 100. Belum dinilai tidak dihitung. Nol tetap dihitung.
+- [x] /teacher/nilai mengikuti semester ruang guru dan mendukung pencarian santri. /student/nilai menampilkan rincian per mapel, skor asli serta umpan balik tugas. Dashboard siswa menampilkan rata-rata semester berjalan. Data dibatasi ke penempatan aktif. Perhitungan kelas memakai semua penilaian individu yang sudah dinilai.
+- [x] Migrasi 20270102051442_grade_recap diterapkan. Pengujian transaksi tests/grades.sql di-rollback. Tes handler simulasi mencakup 400, 401, 403, 404 dan identitas dari sesi. 46 tes Node, lint, TypeScript dan build lulus setelah pengulangan build terkait peringatan keamanan Next.js.
+- [ ] Verifikasi akun asli dan rumus pembobotan sekolah sebelum pemakaian sebagai rapor. Belum ada input nilai manual di halaman rekap.
+- [x] Simulasi browser 390 dan 1400 px meliputi pencarian, periode kosong, kegagalan API, coba lagi, pilihan semester, nilai nol dan rincian skor.

@@ -48,8 +48,9 @@ const menus: {
     href: "/student/presensi",
   },
   {
-    label: "Nilai & Bintang Prestasi",
+    label: "Nilai Saya",
     icon: "grade",
+    href: "/student/nilai",
   },
   {
     label: "Papan Pengumuman",

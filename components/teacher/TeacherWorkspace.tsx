@@ -1,11 +1,12 @@
 "use client";
 
+import GradeBook from "@/components/grades/GradeBook";
 import Attendance from "./Attendance";
 import TaskBoard from "@/components/tasks/TaskBoard";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { CalendarCheck, ClipboardCheck, BookOpen, CalendarDays, GraduationCap, LayoutDashboard, LibraryBig, LogOut, Menu, X } from "lucide-react";
+import { BookOpenCheck, CalendarCheck, ClipboardCheck, BookOpen, CalendarDays, GraduationCap, LayoutDashboard, LibraryBig, LogOut, Menu, X } from "lucide-react";
 import type { Workspace } from "@/lib/teacher/model";
 import { Overview, ClassList, LessonSchedule, ClassDetail, Materials } from "./Views";
 
@@ -16,6 +17,7 @@ const nav = [
   ["materials", "/teacher/materi", "Materi Ajar", BookOpen],
   ["tasks", "/teacher/tugas", "Tugas & Penilaian", ClipboardCheck],
   ["attendance", "/teacher/presensi", "Presensi", CalendarCheck],
+  ["grades", "/teacher/nilai", "Rekap Nilai", BookOpenCheck],
 ] as const;
 type View = typeof nav[number][0] | "detail";
 
@@ -106,6 +108,7 @@ function Screen({view, semester, classId}: {view: View; semester: string; classI
             {view === "materials" && !!data.classes.length && <Materials data={data} suffix={suffix}/>}
             {view === "tasks" && !!data.classes.length && <TaskBoard data={data}/>}
             {view === "attendance" && !!data.classes.length && <Attendance data={data}/>}
+            {view === "grades" && !!data.classes.length && <GradeBook data={data}/>}
             {view === "detail" && data.classes[0] && <ClassDetail data={data} saved={message => {setNotice(message); retry();}}/>}
           </>}
       </main>

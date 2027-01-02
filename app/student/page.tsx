@@ -1,3 +1,4 @@
+import { average, formatScore, semesterGroups, type Recap } from "@/lib/grades/model";
 import { summary, type HistoryData } from "@/lib/attendance/model";
 
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -17,10 +18,13 @@ export default async function StudentPage() {
 
   // getStudentDashboard has already verified the student role.
   const db = createAdminClient();
-  const [{data}, attendance] = await Promise.all([
+  const [{data}, attendance, grades] = await Promise.all([
     db.rpc("learning_tasks", {p_actor: student.id, p_teacher: false}),
     db.rpc("student_attendance", {p_student: student.id}),
+    db.rpc("grade_recap", {p_actor: student.id, p_teacher: false}),
   ]);
+  const recap = grades.data as Recap | null;
+  const marks = recap ? semesterGroups(recap.groups,recap.current).flatMap(g=>g.items) : [];
   const history = attendance.data as HistoryData | null;
   const monthly = history?.items.filter(item=>item.date.startsWith(history.month));
   const tasks = (data as Task[] | null)?.filter(pending) ?? null;
@@ -34,6 +38,7 @@ export default async function StudentPage() {
     <StudentDashboard
       student={student}
       tasks={tasks}
+      grade={formatScore(average(marks))}
       attendance={monthly ? {...summary(monthly),total:monthly.length} : null}
       dayName={dayName}
     />
